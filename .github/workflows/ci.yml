@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            sanitizers: true
+          - os: macos-15
+            sanitizers: false
+    runs-on: ${{ matrix.os }}
+    env:
+      VCPKG_BASELINE: 259647f0608545963fa235c5829cfd4db3d28acf
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install build tools on Ubuntu
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends cmake ninja-build pkg-config
+
+      - name: Install build tools on macOS
+        if: runner.os == 'macOS'
+        run: brew install cmake ninja pkgconf
+
+      - name: Bootstrap pinned vcpkg
+        shell: bash
+        run: |
+          VCPKG_ROOT="$RUNNER_TEMP/vcpkg"
+          echo "VCPKG_ROOT=$VCPKG_ROOT" >> "$GITHUB_ENV"
+          git init "$VCPKG_ROOT"
+          git -C "$VCPKG_ROOT" remote add origin https://github.com/microsoft/vcpkg.git
+          git -C "$VCPKG_ROOT" fetch --depth=1 origin "$VCPKG_BASELINE"
+          git -C "$VCPKG_ROOT" checkout --detach FETCH_HEAD
+          test "$(git -C "$VCPKG_ROOT" rev-parse HEAD)" = "$VCPKG_BASELINE"
+          "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+
+      - name: Verify build tools
+        run: |
+          cmake --version
+          ninja --version
+          pkg-config --version
+
+      - name: Configure, build, and test Debug and Release
+        shell: bash
+        run: |
+          for preset in dev release; do
+            cmake --preset "$preset"
+            cmake --build --preset "$preset" --parallel
+            ctest --preset "$preset" --output-on-failure
+          done
+
+      - name: Configure, build, and test with sanitizers
+        if: matrix.sanitizers
+        run: |
+          cmake --preset sanitize
+          cmake --build --preset sanitize --parallel
+          ctest --preset sanitize --output-on-failure

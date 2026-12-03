@@ -1,0 +1,17 @@
+{
+  "name": "handwriting-studio",
+  "version-string": "0.1.0",
+  "builtin-baseline": "259647f0608545963fa235c5829cfd4db3d28acf",
+  "dependencies": [
+    {
+      "name": "gtest",
+      "version>=": "1.18.0"
+    }
+  ],
+  "overrides": [
+    {
+      "name": "gtest",
+      "version": "1.18.0"
+    }
+  ]
+}

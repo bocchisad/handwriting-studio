@@ -1,0 +1,8 @@
+.DS_Store
+/.superpowers/
+/build/
+/cmake-build-*/
+/out/
+/vcpkg_installed/
+CMakeUserPresets.json
+compile_commands.json
