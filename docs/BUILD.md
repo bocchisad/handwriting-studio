@@ -74,7 +74,7 @@ Presets write to `out/build/<preset>`. `dev`, `release`, and `sanitize` use Ninj
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes, pull requests, and manual dispatch. It covers Ubuntu 24.04 and macOS 15, checks out using `actions/checkout` v7.0.1 pinned to commit `3d3c42e5aac5ba805825da76410c181273ba90b1`, bootstraps the pinned vcpkg baseline, and runs Debug and Release configure/build/CTest. The Ubuntu job also runs the sanitizer preset. The workflow passed `actionlint` 1.7.12 and a local YAML parse. A private GitHub repository has since been created; the first hosted run will be recorded after publishing this initial snapshot.
+`.github/workflows/ci.yml` runs on pushes, pull requests, and manual dispatch. It covers Ubuntu 24.04 and macOS 15, checks out using `actions/checkout` v7.0.1 pinned to commit `3d3c42e5aac5ba805825da76410c181273ba90b1`, bootstraps the pinned vcpkg baseline, and runs Debug and Release configure/build/CTest. The Ubuntu job also runs the sanitizer preset. The workflow passed `actionlint` 1.7.12, a local YAML parse, and its first hosted run on both runners ([run 47187938542](https://github.com/bocchisad/handwriting-studio/actions/runs/47187938542)); all configured builds and tests passed.
 
 Formatting configurations are provided in `.clang-format` and `.clang-tidy`. The corresponding executables were not installed in the M0 host, so no clang-format or clang-tidy run is claimed.
 

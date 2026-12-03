@@ -22,7 +22,7 @@ The project requires C++23, Qt 6 Widgets, CMake, Ninja, vcpkg, and a Qt-free dom
 - Use manifest-mode vcpkg with the real upstream baseline above. Pin GoogleTest to 1.18.0 in `vcpkg.json`. Keep `VCPKG_ROOT` external to the source tree and environment-based in shared presets.
 - Use `hw_domain` as the initial static library. It links only standard-library code and has no Qt or third-party link dependency.
 - Select Qt 6.12.0 LTS from the official Qt SDK for later GUI work; do not obtain Qt from vcpkg or build it from source. Qt is not installed in M0 because no current target consumes it.
-- Run baseline CI on Ubuntu 24.04 and macOS 15. Pin `actions/checkout` to the verified v7.0.1 commit `3d3c42e5aac5ba805825da76410c181273ba90b1`; pin vcpkg itself to the baseline commit. The workflow passed local linting; a private GitHub repository has since been created, and hosted CI will be verified after the initial push.
+- Run baseline CI on Ubuntu 24.04 and macOS 15. Pin `actions/checkout` to the verified v7.0.1 commit `3d3c42e5aac5ba805825da76410c181273ba90b1`; pin vcpkg itself to the baseline commit. The workflow passed local linting and hosted CI on both runners ([run 47187938542](https://github.com/bocchisad/handwriting-studio/actions/runs/47187938542)); all configured builds and tests passed.
 
 ## Compatibility and licensing
 

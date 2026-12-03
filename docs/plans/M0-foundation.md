@@ -108,7 +108,7 @@ Checkpoint: a reader can reproduce the tested core build and distinguish tested 
 
 - Task 1 — complete: CMake 4.5.1, Ninja 1.13.2, pkgconf 3.0.11 and actionlint 1.7.12 installed in the user-owned Homebrew prefix; vcpkg bootstrapped at the pinned baseline. The initial missing `pkg-config` host requirement was fixed with `pkgconf`.
 - Task 2 — complete: watched the test fail because `result.hpp` was absent, implemented the Qt-free API, and passed all four tests in dev, release, and ASan/UBSan presets.
-- Task 3 — complete: all configure/build/test presets work; JSON and CMake presets parse; CI passes actionlint; the core link graph and binary contain no Qt dependency. Hosted CI is unrun because there is no Git remote.
+- Task 3 — complete: all configure/build/test presets work; JSON and CMake presets parse; CI passes actionlint; the core link graph and binary contain no Qt dependency. After the M0 handoff, the user requested a GitHub repository; hosted CI passed on Ubuntu 24.04 and macOS 15 after the initial push.
 - Task 4 — complete: toolchain/dependency ADRs, README, build docs, and STATUS updated with actual evidence and unresolved limitations.
 - Independent builder check: `nothing important left`.
 - Independent final review: no Critical or Important issues. A stale progress line was corrected to keep this plan consistent with STATUS.
@@ -116,4 +116,4 @@ Checkpoint: a reader can reproduce the tested core build and distinguish tested 
 
 ## Final acceptance and remaining work
 
-M0 acceptance: passed for the core-only path on arm64 macOS with a clean dev configure/build/CTest run, four real tests in dev/release/ASan/UBSan, Qt-free target linkage, verified dependency ADRs, and CI workflow validation with actionlint. Remote hosted CI, Qt GUI, macOS 27 GUI compatibility, CMake 3.28 itself, Linux, and Windows remain unverified and are recorded in `STATUS.md`. No M1 implementation began. M1 is the next milestone after this M0 handoff.
+M0 acceptance: passed for the core-only path on arm64 macOS with a clean dev configure/build/CTest run, four real tests in dev/release/ASan/UBSan, Qt-free target linkage, verified dependency ADRs, and CI workflow validation with actionlint. Hosted CI subsequently passed on Ubuntu 24.04 (Debug, Release, ASan/UBSan) and macOS 15 (Debug, Release). Qt GUI, macOS 27 GUI compatibility, CMake 3.28 itself, Windows, and Linux distributions beyond Ubuntu 24.04 remain unverified and are recorded in `STATUS.md`. No M1 implementation began. M1 is the next milestone after this M0 handoff.
