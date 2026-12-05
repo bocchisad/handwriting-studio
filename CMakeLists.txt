@@ -500,6 +500,10 @@ if(HW_BUILD_GUI)
             DEPLOY_TOOL_OPTIONS "-libpath=${_hw_qt_lib_dir}" "-no-codesign"
         )
         install(TARGETS handwriting-studio BUNDLE DESTINATION .)
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
+            DESTINATION "handwriting-studio.app/Contents/Resources"
+        )
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" DESTINATION .)
         install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/examples/synthetic-generation-profile/"
             DESTINATION "handwriting-studio.app/Contents/Resources/profiles/synthetic-generation-profile"
         )

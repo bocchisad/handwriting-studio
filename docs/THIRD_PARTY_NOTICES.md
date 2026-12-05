@@ -1,11 +1,11 @@
 # Third-party notices
 
-Generated (UTC): `2026-12-04T22:43:21Z`
+Generated (UTC): `2026-12-05T18:55:25Z`
 
 ## Project components
 
-- **Handwriting Studio 0.1.0** — License: `NOASSERTION`; owner review is required before distribution.
-- **Qt 6.12.0** — License: `NOASSERTION`; owner review is required before distribution.
+- **Handwriting Studio 0.1.0** — License: `GPL-3.0-or-later`; Copyright: `Copyright (C) 2026 bocchisad`; see the root `LICENSE` file.
+- **Qt 6.12.0** — License: `NOASSERTION`; verify the selected modules' terms before distribution.
 
 ## Installed vcpkg packages
 

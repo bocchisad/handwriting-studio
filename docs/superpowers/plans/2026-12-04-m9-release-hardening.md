@@ -4,7 +4,7 @@
 
 **Goal:** Harden the accepted M8 application with bounded fuzz/property coverage, recoverable project overwrites, reproducible dependency and performance reports, a locally runnable macOS package, cross-platform core CI configuration, and bilingual user guidance.
 
-**Architecture:** Keep fuzzed parsers and project storage Qt-free. Add backup behavior to the application project-store API and call it only for explicit named-project saves. Generate release inventory from local vcpkg SPDX metadata, add the Qt package with unresolved licensing marked `NOASSERTION`, and package the GUI only for local macOS arm64 validation.
+**Architecture:** Keep fuzzed parsers and project storage Qt-free. Add backup behavior to the application project-store API and call it only for explicit named-project saves. Generate release inventory from local vcpkg SPDX metadata, initially add the Qt package with unresolved licensing marked `NOASSERTION`, and package the GUI only for local macOS arm64 validation. The later application license selection is recorded in ADR 0002.
 
 **Tech Stack:** C++23, Qt 6.12.0, CMake/Ninja, pinned vcpkg, Clang libFuzzer, GoogleTest, Python standard library, CPack/Qt deployment helpers, GitHub Actions.
 
@@ -19,7 +19,7 @@
 - Fuzz targets are optional and require a Clang toolchain with libFuzzer; normal presets remain unchanged.
 - Create one adjacent `.hwproject.bak` only when explicit save replaces an existing regular named project; recovery autosaves never create this backup.
 - Build and smoke an unsigned macOS arm64 artifact locally; do not sign, upload, publish, or distribute it.
-- The application and Qt distribution licenses remain unresolved; notices must say `NOASSERTION` rather than guess.
+- At plan time, the application and Qt distribution licenses were unresolved; notices used `NOASSERTION` rather than guessing. The owner later selected GPL-3.0-or-later for the application source; Qt module terms remain to be checked.
 - Keep all changes in the existing local worktree; do not commit or push.
 
 ## Review Focus
@@ -68,13 +68,13 @@
 
 ### Task 3: Dependency SBOM and third-party notices
 
-**Interfaces:** `tools/generate_release_metadata.py --installed-root <vcpkg_installed/triplet> --qt-version 6.12.0 --output-dir <directory>` emits `sbom.spdx.json` (SPDX 2.3) and `THIRD_PARTY_NOTICES.md` using Python's standard library only. Package records use local `share/*/vcpkg.spdx.json` metadata. Missing package records are fatal; unknown license fields remain `NOASSERTION`. Include app and Qt records without claiming license approval.
+**Interfaces:** `tools/generate_release_metadata.py --installed-root <vcpkg_installed/triplet> --qt-version 6.12.0 --output-dir <directory>` emits `sbom.spdx.json` (SPDX 2.3) and `THIRD_PARTY_NOTICES.md` using Python's standard library only. Package records use local `share/*/vcpkg.spdx.json` metadata. Missing package records are fatal; unknown license fields remain `NOASSERTION`. The app is declared GPL-3.0-or-later; Qt remains `NOASSERTION` pending module review.
 
 - [x] Add Python tests with small synthetic SPDX fixtures for package IDs, version, license, duplicate package names, unknown license, missing metadata, stable output, and upstream copyright copying.
 - [x] Implement deterministic aggregation with stable SPDX identifiers and document source paths and generation time behavior.
 - [x] Generate package notices and `docs/THIRD_PARTY_NOTICES.md` from the actual `macos-package` `arm64-osx-macos14` vcpkg install tree; all 10 upstream copyright files were copied. The checked-in notices match that final package triplet.
 - [x] Validate generated SPDX 2.3 required fields, IDs, and relationship references in code/tests. Neither `jsonschema` nor `spdx_tools` is installed, and no schema file is checked in; full external JSON Schema validation is not claimed.
-- [x] Compare installed package names, versions, and concluded-license set with `vcpkg license-report`; Qt and the application remain `NOASSERTION`.
+- [x] Compare installed package names, versions, and concluded-license set with `vcpkg license-report`; Qt remains `NOASSERTION`, while the app is declared GPL-3.0-or-later.
 
 **TDD note:** The pre-implementation test invocation failed at module import because the generator did not yet exist, so it did not produce the expected missing-metadata diagnostic. The implemented synthetic fixture test now asserts and receives that exact diagnostic. This ordering deviation is recorded rather than represented as a pre-implementation behavior test.
 
@@ -149,7 +149,7 @@ The final plan executor must record exact commands/results in a per-plan ledger.
 ## Open Questions
 
 - AppleScript and the available desktop bridge could not access the offscreen window; a direct Cocoa launch was rejected by the execution environment. The LaunchServices package instance later exited through macOS `NSRunningApplication.terminate()`, and the isolated home was empty afterward.
-- The application and Qt distribution terms remain an owner decision before distribution; local artifacts are not distributed.
+- The application source license is GPL-3.0-or-later. Qt module distribution terms remain an owner decision before distribution; local artifacts are not distributed.
 
 ## Progress
 
@@ -157,7 +157,7 @@ The final plan executor must record exact commands/results in a per-plan ledger.
 |---|---|
 | Complete — Task 1 | Final `dev`, `release`, `sanitize`, and `fuzz-dev` each passed 164/164. Both libFuzzer targets completed 1,000 runs under AppleClang ASan/UBSan with no crash/finding. Final logs are in ignored `out/m9-final-acceptance/fuzz-dev.log`; earlier logs remain under `out/fuzz/`. |
 | Complete — Task 2 | Project-store tests passed 20/20. Qt widget test passed 1/1 after its expected pre-fix failure. Sidecar byte preservation, failure paths, first-save behavior, and symlink rejection are covered. |
-| Complete — Task 3 | Seven Python standard-library tests pass. Generated SPDX 2.3 contains 12 records (10 vcpkg, app and Qt); local vcpkg `license-report` reports `Apache-2.0`, `BSD-3-Clause`, `MIT`, and `Zlib`, matching the emitted vcpkg set. Ten upstream copyright files were copied. Two runs with `SOURCE_DATE_EPOCH=1796385600` produced byte-identical SPDX and notices. A full external SPDX schema validator is unavailable; required-field and relationship validation is tested. `docs/THIRD_PARTY_NOTICES.md` is regenerated from the actual `arm64-osx-macos14` package triplet. |
+| Complete — Task 3 | Seven Python standard-library tests pass. Generated SPDX 2.3 contains 12 records (10 vcpkg, app and Qt); local vcpkg `license-report` reports `Apache-2.0`, `BSD-3-Clause`, `MIT`, and `Zlib`, matching the emitted vcpkg set. Ten upstream copyright files were copied. The current app record declares GPL-3.0-or-later with copyright `2026 bocchisad`; Qt remains `NOASSERTION`. Two runs with `SOURCE_DATE_EPOCH=1796385600` produced byte-identical SPDX and notices. A full external SPDX schema validator is unavailable; required-field and relationship validation is tested. `docs/THIRD_PARTY_NOTICES.md` is regenerated from the actual `arm64-osx-macos14` package triplet. |
 | Complete — Task 4 | `python3 tests/tools/test_run_release_bench.py` passed 5/5. Release engine and GUI Release builds succeeded. `tools/run_release_bench.py` completed five independent engine processes and five independent GUI CLI PDF exports; every PDF had 100 A4 MediaBoxes and progress 1/100 through 100/100. M9 engine inner median across process medians: 0.923313 ms (M2 matched baseline 0.938729 ms). PDF export median: 0.279268 s, nearest-rank p95: 0.280273 s, range 0.258244–0.280273 s. Maximum peak RSS across ten runs: 47,874,048 bytes via `/usr/bin/time -l`. Exact runs and environment are in `docs/benchmarks/M9-release-profile.md`; reproducible command and target status are in `docs/BUILD.md` and `docs/QA.md`. |
 | Complete — Task 5 | Release app and DMG built and inspected on local arm64 macOS; LaunchServices started an isolated copy with a fresh temporary `HOME`, profile checks passed, `NSRunningApplication.terminate()` accepted a quit request and reported termination, and the isolated home was empty after exit. CUA did not expose an accessibility window. |
 | Complete — Task 6 | Ubuntu/macOS/Windows workflow and bilingual guide/checklist are present. `actionlint`, YAML parsing, and local nine-preset matrix passed. After the user authorized pushing, hosted run 47515052069 passed all configured jobs: Windows/macOS Debug/Release, Ubuntu Debug/Release/ASan-UBSan, and Ubuntu scan-dev. |
@@ -165,4 +165,4 @@ The final plan executor must record exact commands/results in a per-plan ledger.
 
 ## Final Acceptance
 
-Complete for local macOS arm64 and configured hosted Ubuntu/macOS/Windows validation. The Medium (P2) staging-path race is fixed in the follow-up described by ADR 0011. Distribution licensing and signing/notarization approval remain pending.
+Complete for local macOS arm64 and configured hosted Ubuntu/macOS/Windows validation. The Medium (P2) staging-path race is fixed in the follow-up described by ADR 0011. The application license is GPL-3.0-or-later; Qt module terms and signing/notarization approval remain pending.

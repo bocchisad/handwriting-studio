@@ -20,6 +20,8 @@ from typing import Any
 SPDX_VERSION = "SPDX-2.3"
 TOOL_VERSION = "1.0"
 NOASSERTION = "NOASSERTION"
+APPLICATION_LICENSE = "GPL-3.0-or-later"
+APPLICATION_COPYRIGHT = "Copyright (C) 2026 bocchisad"
 
 
 class MetadataError(Exception):
@@ -237,6 +239,21 @@ def _unresolved_package(name: str, version: str, purpose: str) -> dict[str, Any]
     }
 
 
+def _application_package(version: str) -> dict[str, Any]:
+    return {
+        "name": "Handwriting Studio",
+        "SPDXID": _spdx_id("application", "Handwriting Studio", version),
+        "versionInfo": version,
+        "downloadLocation": NOASSERTION,
+        "filesAnalyzed": False,
+        "licenseConcluded": APPLICATION_LICENSE,
+        "licenseDeclared": APPLICATION_LICENSE,
+        "copyrightText": APPLICATION_COPYRIGHT,
+        "primaryPackagePurpose": "APPLICATION",
+        "comment": "Application license and copyright are recorded in the root LICENSE file.",
+    }
+
+
 def _created_string(created: datetime | None) -> str:
     if created is None:
         source_date_epoch = os.environ.get("SOURCE_DATE_EPOCH")
@@ -260,7 +277,7 @@ def build_spdx_document(packages: list[Package], app_version: str, qt_version: s
         raise MetadataError("application and Qt versions must be nonempty")
     created_text = _created_string(created)
     package_records = [
-        _unresolved_package("Handwriting Studio", app_version, "APPLICATION"),
+        _application_package(app_version),
         _unresolved_package("Qt", qt_version, "LIBRARY"),
         *(_package_record(package) for package in sorted(
             packages, key=lambda item: (item.name.casefold(), item.version)))
@@ -360,8 +377,9 @@ def render_notices(packages: list[Package], app_version: str, qt_version: str,
         "",
         "## Project components",
         "",
-        f"- **Handwriting Studio {app_version}** — License: `{NOASSERTION}`; owner review is required before distribution.",
-        f"- **Qt {qt_version}** — License: `{NOASSERTION}`; owner review is required before distribution.",
+        f"- **Handwriting Studio {app_version}** — License: `{APPLICATION_LICENSE}`; "
+        f"Copyright: `{APPLICATION_COPYRIGHT}`; see the root `LICENSE` file.",
+        f"- **Qt {qt_version}** — License: `{NOASSERTION}`; verify the selected modules' terms before distribution.",
         "",
         "## Installed vcpkg packages",
         "",

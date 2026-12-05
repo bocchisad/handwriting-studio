@@ -1,6 +1,6 @@
 # ADR 0002: Boundary libraries and licensing record
 
-- Status: selected for future milestones; not linked in M0
+- Status: accepted; application license selected 2026-12-05
 - Date: 2026-12-03
 
 ## Context
@@ -27,11 +27,13 @@ These selections are versioned by the vcpkg baseline but are not fetched, built,
 
 `libzip` will be used through in-memory/streaming entry access with cumulative compressed/expanded/entry limits from `docs/FORMATS.md`. The application must reject traversal, absolute/drive/UNC names, symlinks, duplicate names including case-fold collisions, and archive bombs. No archive entry is written to an arbitrary path. Optional compression/encryption features are not enabled without a later requirement and review.
 
-## License recommendation (owner decision pending)
+## Application license selection
 
-For a community desktop application whose source is intended to remain open, the suggested application license is **GPL-3.0-or-later**. It permits redistribution and paid distribution, while requiring source and the same license for distributed modified versions. If permissive reuse or closed-source forks are a priority, MIT is an alternative for this project's code, but it does not change Qt's separate terms.
+The owner selected **GPL-3.0-or-later** for Handwriting Studio. The root `LICENSE` file includes the GNU GPL version 3 text and identifies the project copyright as `Copyright (C) 2026 bocchisad`. SPDX and package notices declare the same application license.
 
-Qt documents LGPLv3 and GPLv3 as open-source licensing routes for Qt applications, with licenses varying by module. Before packaging, verify the exact Qt modules and third-party components shipped, choose an allowed Qt route, and include required notices and source or relinking materials. This is a project recommendation only: no application license is assigned until the owner accepts it, and no `LICENSE` file is added by this ADR.
+The application license does not determine the Qt license. Qt documents LGPLv3 and GPLv3 routes for Qt applications, with terms varying by module. Before distributing a package, verify the exact Qt modules and third-party components shipped, select an allowed Qt route, and include required notices and source or relinking materials.
+
+If permissive reuse or closed-source forks become a priority, MIT remains an alternative for the project's code, but changing the application license would require a later owner decision and would not change Qt's separate terms.
 
 The open-source license field in a vcpkg port is not a complete distribution review. Preserve upstream license and copyright notices, produce third-party notices/SBOM before release, and confirm transitive dependencies when packages enter the manifest.
 
@@ -51,3 +53,4 @@ The open-source license field in a vcpkg port is not a complete distribution rev
 - nlohmann/json license: https://github.com/nlohmann/json
 - Qt licensing: https://doc.qt.io/qt-6/licensing.html
 - GNU GPL version 3: https://www.gnu.org/licenses/gpl-3.0.en.html
+- GNU license recommendations: https://www.gnu.org/licenses/license-recommendations.html

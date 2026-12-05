@@ -28,7 +28,7 @@ The project requires C++23, Qt 6 Widgets, CMake, Ninja, vcpkg, and a Qt-free dom
 
 Qt's current Qt 6.12 documentation lists Xcode 16/macOS 15 SDK or newer and macOS 14.4 or newer (including macOS 26) for macOS builds. This host's Xcode exceeds that floor, but macOS 27 is newer than the highest OS version named in that support table; local GUI compatibility is not claimed. Qt 6.12 requires CMake 3.25 or newer, so the project minimum 3.28 is sufficient.
 
-Qt licensing offers commercial and open-source paths; open-source components may be under LGPLv3 or GPLv3, and Qt licensing documents identify the terms by component. The product owner must choose the distribution route and confirm the exact modules' obligations before packaging. No application license is assigned here.
+Qt licensing offers commercial and open-source paths; open-source components may be under LGPLv3 or GPLv3, and Qt licensing documents identify the terms by component. The product owner must choose the distribution route and confirm the exact modules' obligations before packaging. This ADR does not assign the application license; its current selection is recorded in ADR 0002.
 
 ## Alternatives considered
 
