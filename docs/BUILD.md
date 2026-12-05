@@ -9,11 +9,11 @@
 | Generator | Ninja single-configuration presets | 1.13.2 |
 | vcpkg | manifest mode; baseline `259647f0608545963fa235c5829cfd4db3d28acf` | tool version `2026-11-30-43a535d19973ad34883828ded8ccac274e6905ed` |
 | Host package helper | macOS vcpkg ports may require pkg-config metadata | pkgconf 3.0.11 |
-| Qt SDK | Qt 6.12.0 LTS from the official Qt SDK when a Qt target is added | not installed or tested |
+| Qt SDK | Qt 6.12.0 LTS from the official Qt SDK for GUI targets | M3: installed under `$HOME/.cache/handwriting-studio/qt/6.12.0/macos`, universal x86_64/arm64 |
 
-The host inspected for M0 is arm64 macOS 27.0.1 with Xcode 26.6 and macOS SDK 26.5. Apple Clang successfully compiled a C++23 `<expected>` probe. Qt 6.12 documents Xcode 16/macOS 15 SDK or newer and macOS 14.4 or newer, including macOS 26. The host Xcode exceeds the documented floor, but macOS 27 is newer than the OS version named in that support table; do not claim Qt GUI compatibility on this host until exercised. Qt 6.12 requires CMake 3.25 or newer, so the project minimum of 3.28 is sufficient.
+The host inspected for M0 is arm64 macOS 27.0.1 with Xcode 26.6 and macOS SDK 26.5. Apple Clang successfully compiled a C++23 `<expected>` probe. Qt 6.12 documents Xcode 16/macOS 15 SDK or newer and macOS 14.4 or newer, including macOS 26; it also describes Apple's forward-compatibility expectation for later macOS versions. The current application registers a Cocoa window on macOS 27, but its rendered contents and interaction were not accessible for inspection, so end-to-end compatibility on this host is not established. Qt 6.12 requires CMake 3.25 or newer, so the project minimum of 3.28 is sufficient. See [Qt for macOS](https://doc.qt.io/qt-6/macos.html).
 
-The official Qt SDK is intentionally deferred until the first Qt-consuming target. Do not install Qt from both the official SDK and vcpkg in one build. When Qt is added, use `CMAKE_PREFIX_PATH` or `Qt6_DIR` from the official installation and the exact version above. The Qt licensing page lists commercial and open-source terms; LGPLv3/GPLv3 availability varies by component. The product owner must resolve distribution obligations before packaging.
+Qt 6.12.0 was retrieved in M3 from the official Qt online repository using `aqtinstall` 3.3.0 in a Python 3.14 virtual environment. The package metadata selected the `clang_64` universal macOS archive; default SHA-256 verification remained enabled. The Qt repository redirected the archive request to `ftp.fau.de`. Installed `qmake` reports 6.12.0, `lipo` reports x86_64 and arm64, and CMake found exact Qt 6.12.0 Core/Gui/Widgets/Test packages. Keep this SDK isolated from vcpkg and system paths. The Qt licensing page lists commercial and open-source terms; LGPLv3/GPLv3 availability varies by component. The product owner must resolve distribution obligations before packaging.
 
 ## Dependencies by phase
 
@@ -21,14 +21,20 @@ The official Qt SDK is intentionally deferred until the first Qt-consuming targe
 |---|---|---|
 | GoogleTest | `gtest` 1.18.0, BSD-3-Clause | M0+ tests only |
 | nlohmann/json | 3.12.0, port revision 2, MIT | M1 JSON parsing/serialization |
-| utf8proc | 2.12.0, MIT plus upstream Unicode data license terms | M1 UTF-8 NFC and Unicode processing |
+| utf8proc | 2.12.0, MIT plus upstream Unicode data license terms | M1/M2 UTF-8, NFC, grapheme mapping, and Unicode properties through `hw_unicode` |
 | pugixml | 1.16, MIT | M1 XML parsing for the constrained SVG adapter; not a sanitizer |
 | libzip | 1.11.4, BSD-3-Clause | M1/M4 bounded ZIP I/O |
-| Qt 6.12.0 LTS | official SDK; component-specific Qt terms | Widgets, Core, Gui, Svg, PrintSupport when GUI/export targets exist |
+| OpenSSL | `openssl` 3.5.10, Apache-2.0 | M1 SHA-256 profile and entry integrity (`OpenSSL::Crypto`) |
+| OpenCV | `opencv4` 4.14.0, Apache-2.0 upstream | Optional M7 scan import only; `calib3d` (required by `objdetect`), `jpeg`, `png`, `tiff`, and `quirc` features, no Qt dependency |
+| Qt 6.12.0 LTS | official SDK; component-specific Qt terms | Core, Gui, Widgets for the desktop; Test for Qt tests. Svg and PrintSupport are not required by M3. |
 
-The M0 vcpkg manifest contains only the test dependency. All versions above were checked against the pinned vcpkg baseline; add each production library to the manifest only when its milestone consumes it. Before then, verify the selected vcpkg feature set, target names, license texts, and transitive obligations. Preserve notices and generate a third-party notice/SBOM before release. The application license is not set by this project plan.
+The vcpkg manifest pins the M0 test dependency and production dependencies at the selected baseline. OpenCV is an opt-in `scan-import` feature and an exact 4.14.0 override; ordinary core builds do not install or discover it. Upstream OpenCV 4.5.0 and newer use Apache-2.0; M9 must include the license notice in the SBOM/package inventory. Installed package metadata reports GoogleTest BSD-3-Clause, nlohmann/json MIT, utf8proc MIT, pugixml MIT, libzip BSD-3-Clause, OpenSSL Apache-2.0, and zlib Zlib. `hw_unicode` privately links `utf8proc::utf8proc`; `hw_io` privately links Unicode, `pugixml::pugixml`, `nlohmann_json::nlohmann_json`, `libzip::zip`, and `OpenSSL::Crypto`; the core-only `hw_application` links engine/I/O and owns the strict shared `hwscene` and `.hwproject` JSON handling. `hw_cli` calls that codec and no longer keeps a second scene encoder. `libzip` default features are disabled, retaining zlib without optional bzip2/AES features. Preserve notices and generate a third-party notice/SBOM before release. The application license is not set by this project plan.
 
-For SVG, pugixml parses XML structure only. M1 must implement an allow-list, reject DTD/entity declarations and external resources, bound input and nesting, validate attributes and path data, reject unsupported features, and emit explicit diagnostics. Do not use Qt SVG rendering as editable path access or as a safety validator. For ZIP, stream entries under the cumulative limits in `docs/FORMATS.md`; reject traversal, absolute/drive/UNC paths, symlinks, duplicate names, and oversized expansion. Never extract untrusted entries to arbitrary paths.
+M3 GUI discovery uses `find_package(Qt6 6.12.0 EXACT COMPONENTS Core Gui Widgets)` and the `Test` component for GUI tests. PDF output uses `QPdfWriter` from QtGui. SVG is emitted by a constrained project serializer over validated paths, so the separate QtSvg add-on is not required. Qt is not a vcpkg dependency.
+
+M8's `hw_cli_export_qt` target is added only under `HW_BUILD_GUI=ON` and links the existing `hw_render_qt` page pipeline. In that build, `hwcli export` creates a headless `QGuiApplication` and defaults to Qt's `offscreen` platform only when `QT_QPA_PLATFORM` is unset. Core-only `hwcli` remains free of Qt headers and libraries and still supports `validate-profile` and `generate`; its `export` verb reports that a GUI-enabled build is required.
+
+For SVG, pugixml parses XML structure only. The M1 adapter applies an allow-list, rejects DTD/entity declarations and external resources, bounds input and nesting, validates attributes and path data, rejects unsupported features, and emits explicit diagnostics. Do not use Qt SVG rendering as editable path access or as a safety validator. For ZIP, stream entries under the cumulative limits in `docs/FORMATS.md`; reject traversal, absolute/drive/UNC paths, symlinks, duplicate names, and oversized expansion. Never extract untrusted entries to arbitrary paths.
 
 ## Local setup
 
@@ -70,18 +76,123 @@ cmake --build --preset sanitize
 ctest --preset sanitize --output-on-failure
 ```
 
-Presets write to `out/build/<preset>`. `dev`, `release`, and `sanitize` use Ninja. Defaults are `HW_BUILD_GUI=OFF`, `HW_BUILD_TESTS=ON`, `HW_BUILD_BENCHMARKS=OFF`, and `HW_ENABLE_SCAN_IMPORT=OFF`. The sanitizer preset enables ASan/UBSan with Clang or GCC; it is run only on supported toolchains. The first `hw_domain` target is Qt-free and links no third-party library. Warnings include `/W4` on MSVC and `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion` on Clang/GCC; warnings are not globally promoted to errors.
+Presets write to `out/build/<preset>`. `dev`, `release`, and `sanitize` use Ninja. Defaults are `HW_BUILD_GUI=OFF`, `HW_BUILD_TESTS=ON`, `HW_BUILD_BENCHMARKS=OFF`, and `HW_ENABLE_SCAN_IMPORT=OFF`. The sanitizer preset enables ASan/UBSan with Clang or GCC; it is run only on supported toolchains. Domain, geometry, profile, Unicode, and engine targets are Qt-free. `hw_engine` depends on typed profile/geometry/Unicode APIs and does not link `hw_io`. Warnings include `/W4` on MSVC and `-Wall -Wextra -Wpedantic -Wconversion -Wsign-conversion` on Clang/GCC; warnings are not globally promoted to errors.
+
+GUI presets require `HW_QT_ROOT` to point at the exact Qt prefix. On the M3 macOS host:
+
+```sh
+export HW_QT_ROOT="$HOME/.cache/handwriting-studio/qt/6.12.0/macos"
+cmake --fresh --preset gui-dev
+cmake --build --preset gui-dev
+ctest --preset gui-dev --output-on-failure
+out/build/gui-dev/handwriting-studio
+```
+
+The GUI CTest preset sets `QT_QPA_PLATFORM=offscreen`; launch the desktop executable without that override to use Cocoa. `gui-release` is the corresponding Release configuration. Qt 6.12 documents macOS 14.4 or newer (including macOS 26) and Apple's forward-compatibility expectation. The app creates a Cocoa window on this macOS 27 host, but local build/offscreen/window registration alone do not establish end-to-end app compatibility.
+
+Scan-enabled presets (`scan-dev`, `scan-release`, `scan-gui-dev`, and `scan-gui-release`) set `HW_ENABLE_SCAN_IMPORT=ON` and the CMake cache variable `VCPKG_MANIFEST_FEATURES=scan-import` before `project()` so vcpkg selects the optional feature. Core-only scan presets need no Qt SDK; scan GUI presets also require `HW_QT_ROOT`. They resolve OpenCV 4.14.0 from the pinned baseline and build it without the optional default features. Keep `HW_ENABLE_SCAN_IMPORT=OFF` for dependency-free core builds.
+
+For template PDF generation and scan review, use a scan GUI preset:
+
+```sh
+export HW_QT_ROOT="$HOME/.cache/handwriting-studio/qt/6.12.0/macos"
+cmake --fresh --preset scan-gui-dev
+cmake --build --preset scan-gui-dev --parallel 4
+ctest --preset scan-gui-dev --output-on-failure
+out/build/scan-gui-dev/handwriting-studio
+```
+
+The scan-enabled GUI adds the `Tools` actions for creating a PDF/`.hwtemplate` pair and importing PNG/JPEG/single-page TIFF scans. File reads and registration run on one cancellable worker; the review screen and profile save remain on the GUI thread. The OpenCV dependency stays out of the normal core/GUI presets.
 
 ## CI
 
-`.github/workflows/ci.yml` runs on pushes, pull requests, and manual dispatch. It covers Ubuntu 24.04 and macOS 15, checks out using `actions/checkout` v7.0.1 pinned to commit `3d3c42e5aac5ba805825da76410c181273ba90b1`, bootstraps the pinned vcpkg baseline, and runs Debug and Release configure/build/CTest. The Ubuntu job also runs the sanitizer preset. The workflow passed `actionlint` 1.7.12, a local YAML parse, and its first hosted run on both runners ([run 47187938542](https://github.com/bocchisad/handwriting-studio/actions/runs/47187938542)); all configured builds and tests passed.
+`.github/workflows/ci.yml` runs on pushes, pull requests, and manual dispatch. Its core matrix covers Ubuntu 24.04, macOS 15, and Windows 2025 with Debug and Release configure/build/CTest. Linux and macOS install or check `pkg-config`; the Windows job bootstraps the same pinned vcpkg baseline and configures MSVC through Visual Studio's `VsDevCmd.bat`, using Ninja without requiring `pkg-config`. Ubuntu also runs ASan/UBSan and the scan-enabled core preset. `actions/checkout` v7.0.1 is pinned to commit `3d3c42e5aac5ba805825da76410c181273ba90b1`. The historical hosted run ([run 47187938542](https://github.com/bocchisad/handwriting-studio/actions/runs/47187938542)) predates this M9 matrix; current Windows/macOS/Linux workflow changes have not been run by hosted CI because this work remains local and unpushed.
 
 Formatting configurations are provided in `.clang-format` and `.clang-tidy`. The corresponding executables were not installed in the M0 host, so no clang-format or clang-tidy run is claimed.
 
 ## M0 verification record
 
-The first vcpkg attempt failed because the host lacked `pkg-config`; installing user-level `pkgconf` 3.0.11 resolved the dependency. The fresh dev configure then built and installed GoogleTest 1.18.0. See root `STATUS.md` for the final configure/build/CTest commands and results for each preset, plus remaining platform and CI limitations.
+The first M0 vcpkg attempt failed because the host lacked `pkg-config`; installing user-level `pkgconf` 3.0.11 resolved the dependency. The dev configure then built and installed the pinned GoogleTest 1.18.0 and M1 libraries. See root `STATUS.md` for the final configure/build/CTest commands and results for each preset, plus remaining platform and CI limitations.
+
+M1 CLI validation can be run directly after a dev build:
+
+```sh
+out/build/dev/hwcli validate-profile examples/profile
+out/build/dev/hwcli validate-profile examples/synthetic.hwprofile
+```
+
+The command is read-only; it returns 0 for a valid profile, 1 for invalid input, and 2 for command syntax errors.
+
+M2 generation emits versioned scene JSON to stdout from the synthetic phrase profile:
+
+```sh
+out/build/dev/hwcli generate examples/synthetic-generation-profile --text "hello, world!" --seed 42
+```
+
+The unsigned decimal seed is required. Scene JSON includes page-space paths in millimeters, original UTF-8 source ranges, structured diagnostics, profile identity/hash, export eligibility, and a digital-artwork disclosure. Generation does not modify profile sources. The opt-in `HW_BUILD_BENCHMARKS=ON` target measures a synthetic 2,000-glyph workload; its local Release baseline is recorded in `docs/benchmarks/M2-engine-baseline.md`.
+
+## M9 dependency inventory
+
+`tools/generate_release_metadata.py` uses only the Python standard library. It reads the selected triplet's sibling `vcpkg/status` and each installed package's `share/<port>/vcpkg.spdx.json`, and writes SPDX 2.3 JSON plus a Markdown notice file. It fails when an installed status record has no matching SPDX fragment or the fragment's package name/version does not match. License fields are copied from vcpkg metadata; `NOASSERTION` remains unresolved. The application and Qt are also listed as `NOASSERTION` until the owner reviews their distribution terms. This package-tree inventory is not a linker-derived runtime dependency list.
+
+Generate into a fresh output directory from the install tree you intend to package:
+
+```sh
+export VCPKG_ROOT="$HOME/.cache/handwriting-studio/vcpkg"
+export HW_QT_ROOT="$HOME/.cache/handwriting-studio/qt/6.12.0/macos"
+cmake --fresh --preset macos-package
+cmake --build --preset macos-package --parallel 4
+SOURCE_DATE_EPOCH=1796385600 cmake --install out/build/macos-package \
+  --prefix out/packages/macos-arm64/stage
+cpack --config out/build/macos-package/CPackConfig.cmake \
+  -G DragNDrop -B out/packages/macos-arm64
+python3 tools/generate_release_metadata.py \
+  --installed-root out/build/macos-package/vcpkg_installed/arm64-osx-macos14 \
+  --qt-version 6.12.0 \
+  --output-dir out/packages/macos-arm64/metadata
+```
+
+The package preset uses an arm64 triplet pinned to macOS 14.4, matching the app's deployment target. Qt's macOS deployment helper stages the app's Qt runtime; the install step also adds Qt's `offscreen` platform plugin because Qt 6.12 does not honor `INCLUDE_PLUGINS` on macOS. Qt's helper rewrites signed Qt binaries, so the package install rule restores the exact vendor-signed SDK frameworks/plugins and the app executable linked with its bundle-relative `@executable_path/../Frameworks` runpath. Inspect all Qt dependencies with `otool` and run the app from a fresh temporary home before relying on the bundle. Set `SOURCE_DATE_EPOCH` to a nonnegative Unix timestamp to make the document creation time reproducible. Without it, the generator records the UTC invocation time. The SPDX namespace and package identifiers are content-derived; both output files sort package data deterministically. Upstream `share/<port>/copyright` files are copied into the output `licenses/` directory. Run `python3 tests/tools/test_generate_release_metadata.py` for the standard-library unit suite. The repository does not currently include a full SPDX JSON schema validator, so the generator and tests check required SPDX 2.3 fields, identifiers, and relationship references instead of claiming full external schema validation.
+
+The checked-in [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) is regenerated from the installed `arm64-osx-macos14` tree used by the local package preset. The DMG staging tree also contains `sbom.spdx.json` and copied upstream copyright files. This inventory does not resolve application or Qt licensing. No package is approved for distribution by generating these files.
+
+## M9 local macOS package
+
+The `macos-package` preset builds a Release arm64 `.app` for macOS 14.4 or newer, deploys the Qt 6.12 runtime and offscreen platform plugin, installs synthetic example profiles under `Contents/Resources/profiles`, and generates SPDX/notices into the staging root. The normal developer executable continues to find profiles adjacent to itself. Build and stage the package as follows:
+
+```sh
+export VCPKG_ROOT="$HOME/.cache/handwriting-studio/vcpkg"
+export HW_QT_ROOT="$HOME/.cache/handwriting-studio/qt/6.12.0/macos"
+cmake --fresh --preset macos-package
+cmake --build --preset macos-package --parallel 4
+cmake -E rm -rf out/packages/macos-arm64/stage
+SOURCE_DATE_EPOCH=1796385600 cmake --install out/build/macos-package \
+  --prefix out/packages/macos-arm64/stage
+cpack --config out/build/macos-package/CPackConfig.cmake \
+  -G DragNDrop -B out/packages/macos-arm64
+hdiutil verify out/packages/macos-arm64/HandwritingStudio-0.1.0-macOS-arm64.dmg
+```
+
+The package restore script preserves the app executable's `@executable_path/../Frameworks` runpath and restores the exact Qt SDK frameworks/plugins after `macdeployqt`; it does not add a Developer ID signature or notarization. Xcode's linker does place an ad-hoc signature on the executable. The outer bundle has no resource seal, so `codesign --verify --deep --strict` reports `code has no resources but signature indicates they must be present`; all 10 nested Qt framework/plugin signatures verify separately. The `otool -L` audit covered all 15 bundled Mach-O files and found no source-tree or Qt SDK dependency paths. The local arm64 app was started through LaunchServices from a copied bundle outside the checkout with a temporary home, and both packaged profiles passed `hwcli validate-profile`. The app stayed in its event loop; the available desktop accessibility control timed out before it could confirm a clean quit or inspect the isolated home. Do not describe that shutdown check as passed. The package and DMG are local validation artifacts only and are not approved for distribution.
+
+## M9 Release performance profile
+
+After building `release` and `gui-release`, run five independent engine processes and five 100-page PDF exports with a fresh artifact directory:
+
+```sh
+export VCPKG_ROOT="$HOME/.cache/handwriting-studio/vcpkg"
+python3 tools/run_release_bench.py \
+  --engine-bench out/build/release/hw_engine_bench \
+  --cli out/build/gui-release/hwcli \
+  --profile examples/synthetic-generation-profile \
+  --installed-root out/build/gui-release/vcpkg_installed/arm64-osx \
+  --qt-version 6.12.0 \
+  --output-dir out/benchmarks/m9 \
+  --report docs/benchmarks/M9-release-profile.md
+```
+
+The helper creates a unique subdirectory under `out/benchmarks/m9`, records per-process wall time and PDF byte size, checks each PDF's page count/A4 MediaBoxes/progress, and records compiler, flags, CMake, Ninja, vcpkg, Qt, installed dependency versions, OS, CPU, and RAM. On macOS it measures peak RSS using `/usr/bin/time -l`; otherwise it uses GNU `time -v` when available or records RSS as unavailable. Run `python3 tests/tools/test_run_release_bench.py` to check report parsing and rejection of incomplete measurements. Performance targets in [`QA.md`](QA.md) remain hypotheses, not acceptance thresholds.
 
 ## Later release work
 
-Packaging, GUI offscreen/native smoke tests, Qt deployment tools, dependency notices/SBOM, signing, and release hashes belong to later milestones. A release must state untested platforms; do not claim a platform based only on shared source code.
+Signing, notarization, and release publication remain outside the local M9 package smoke. The M3 offscreen suite is separate from native GUI interaction, which has not been fully verified in the current environment. A release must state untested platforms; do not claim a platform based only on shared source code.

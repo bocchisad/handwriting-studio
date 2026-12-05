@@ -1,0 +1,18 @@
+set(_hw_package_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
+execute_process(
+    COMMAND
+        "@Python3_EXECUTABLE@"
+        "@CMAKE_CURRENT_SOURCE_DIR@/tools/generate_release_metadata.py"
+        --installed-root "@CMAKE_BINARY_DIR@/vcpkg_installed/@VCPKG_TARGET_TRIPLET@"
+        --qt-version "@Qt6Core_VERSION@"
+        --output-dir "${_hw_package_root}"
+    RESULT_VARIABLE _hw_metadata_result
+    OUTPUT_VARIABLE _hw_metadata_output
+    ERROR_VARIABLE _hw_metadata_error
+)
+if(NOT _hw_metadata_result EQUAL 0)
+    message(FATAL_ERROR
+        "Release metadata generation failed (${_hw_metadata_result}).\n"
+        "${_hw_metadata_output}${_hw_metadata_error}")
+endif()
+message(STATUS "${_hw_metadata_output}")

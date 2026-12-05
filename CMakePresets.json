@@ -27,6 +27,9 @@
       "displayName": "Release",
       "inherits": "dev",
       "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "environment": {
+        "VCPKG_MAX_CONCURRENCY": "4"
+      },
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release"
       }
@@ -38,6 +41,99 @@
       "binaryDir": "${sourceDir}/out/build/${presetName}",
       "cacheVariables": {
         "HW_ENABLE_SANITIZERS": "ON"
+      }
+    },
+    {
+      "name": "fuzz-dev",
+      "displayName": "Clang libFuzzer and ASan/UBSan development",
+      "inherits": "dev",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "HW_BUILD_FUZZERS": "ON",
+        "HW_ENABLE_SANITIZERS": "ON"
+      }
+    },
+    {
+      "name": "gui-dev",
+      "displayName": "Qt desktop development (Debug)",
+      "inherits": "dev",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "environment": {
+        "QT_QPA_PLATFORM": "offscreen"
+      },
+      "cacheVariables": {
+        "HW_BUILD_GUI": "ON",
+        "CMAKE_PREFIX_PATH": "$env{HW_QT_ROOT}"
+      }
+    },
+    {
+      "name": "gui-release",
+      "displayName": "Qt desktop development (Release)",
+      "inherits": "gui-dev",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "environment": {
+        "VCPKG_MAX_CONCURRENCY": "4"
+      },
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "macos-package",
+      "displayName": "Local macOS arm64 release package (unsigned)",
+      "inherits": "gui-release",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_OSX_ARCHITECTURES": "arm64",
+        "CMAKE_OSX_DEPLOYMENT_TARGET": "14.4",
+        "VCPKG_TARGET_TRIPLET": "arm64-osx-macos14",
+        "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/triplets",
+        "HW_BUILD_GUI": "ON",
+        "HW_BUILD_TESTS": "OFF",
+        "HW_BUILD_BENCHMARKS": "OFF",
+        "HW_ENABLE_SCAN_IMPORT": "OFF",
+        "HW_ENABLE_SANITIZERS": "OFF",
+        "HW_BUILD_FUZZERS": "OFF",
+        "HW_BUILD_MACOS_PACKAGE": "ON"
+      }
+    },
+    {
+      "name": "scan-dev",
+      "displayName": "Scan import (Debug, core)",
+      "inherits": "dev",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "VCPKG_MANIFEST_FEATURES": "scan-import",
+        "HW_ENABLE_SCAN_IMPORT": "ON"
+      }
+    },
+    {
+      "name": "scan-release",
+      "displayName": "Scan import (Release, core)",
+      "inherits": "scan-dev",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
+      }
+    },
+    {
+      "name": "scan-gui-dev",
+      "displayName": "Scan import (Debug, Qt desktop)",
+      "inherits": "gui-dev",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "VCPKG_MANIFEST_FEATURES": "scan-import",
+        "HW_ENABLE_SCAN_IMPORT": "ON"
+      }
+    },
+    {
+      "name": "scan-gui-release",
+      "displayName": "Scan import (Release, Qt desktop)",
+      "inherits": "scan-gui-dev",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release"
       }
     }
   ],
@@ -53,6 +149,38 @@
     {
       "name": "sanitize",
       "configurePreset": "sanitize"
+    },
+    {
+      "name": "fuzz-dev",
+      "configurePreset": "fuzz-dev"
+    },
+    {
+      "name": "gui-dev",
+      "configurePreset": "gui-dev"
+    },
+    {
+      "name": "gui-release",
+      "configurePreset": "gui-release"
+    },
+    {
+      "name": "macos-package",
+      "configurePreset": "macos-package"
+    },
+    {
+      "name": "scan-dev",
+      "configurePreset": "scan-dev"
+    },
+    {
+      "name": "scan-release",
+      "configurePreset": "scan-release"
+    },
+    {
+      "name": "scan-gui-dev",
+      "configurePreset": "scan-gui-dev"
+    },
+    {
+      "name": "scan-gui-release",
+      "configurePreset": "scan-gui-release"
     }
   ],
   "testPresets": [
@@ -73,6 +201,55 @@
     {
       "name": "sanitize",
       "configurePreset": "sanitize",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "fuzz-dev",
+      "configurePreset": "fuzz-dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "gui-dev",
+      "configurePreset": "gui-dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "gui-release",
+      "configurePreset": "gui-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "scan-dev",
+      "configurePreset": "scan-dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "scan-release",
+      "configurePreset": "scan-release",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "scan-gui-dev",
+      "configurePreset": "scan-gui-dev",
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "scan-gui-release",
+      "configurePreset": "scan-gui-release",
       "output": {
         "outputOnFailure": true
       }

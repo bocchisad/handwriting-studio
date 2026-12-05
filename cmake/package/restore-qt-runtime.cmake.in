@@ -1,0 +1,67 @@
+set(_hw_package_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
+get_filename_component(_hw_package_root "${_hw_package_root}" ABSOLUTE)
+set(_hw_bundle "${_hw_package_root}/handwriting-studio.app")
+set(_hw_bundle_executable "${_hw_bundle}/Contents/MacOS/handwriting-studio")
+set(_hw_built_executable
+    "@CMAKE_BINARY_DIR@/handwriting-studio.app/Contents/MacOS/handwriting-studio")
+
+if(NOT EXISTS "${_hw_built_executable}")
+    message(FATAL_ERROR
+        "The relocatable package executable is missing: ${_hw_built_executable}")
+endif()
+
+execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+        "${_hw_built_executable}" "${_hw_bundle_executable}"
+    RESULT_VARIABLE _hw_executable_restore_result
+    ERROR_VARIABLE _hw_executable_restore_error
+)
+if(NOT _hw_executable_restore_result EQUAL 0)
+    message(FATAL_ERROR
+        "Restoring the relocatable app executable failed: ${_hw_executable_restore_error}")
+endif()
+
+file(GLOB _hw_bundled_frameworks LIST_DIRECTORIES TRUE
+    "${_hw_bundle}/Contents/Frameworks/Qt*.framework")
+foreach(_hw_framework IN LISTS _hw_bundled_frameworks)
+    get_filename_component(_hw_framework_name "${_hw_framework}" NAME)
+    set(_hw_sdk_framework "@_hw_qt_lib_dir@/${_hw_framework_name}")
+    if(NOT IS_DIRECTORY "${_hw_sdk_framework}")
+        message(FATAL_ERROR
+            "The Qt SDK framework source is missing: ${_hw_sdk_framework}")
+    endif()
+    execute_process(
+        COMMAND "@_hw_ditto_executable@" "${_hw_sdk_framework}" "${_hw_framework}"
+        RESULT_VARIABLE _hw_framework_restore_result
+        ERROR_VARIABLE _hw_framework_restore_error
+    )
+    if(NOT _hw_framework_restore_result EQUAL 0)
+        message(FATAL_ERROR
+            "Restoring ${_hw_framework_name} failed (${_hw_framework_restore_result}).\n"
+            "${_hw_framework_restore_error}")
+    endif()
+endforeach()
+
+file(GLOB_RECURSE _hw_bundled_plugins LIST_DIRECTORIES FALSE
+    "${_hw_bundle}/Contents/PlugIns/*.dylib")
+foreach(_hw_plugin IN LISTS _hw_bundled_plugins)
+    file(RELATIVE_PATH _hw_plugin_relative
+        "${_hw_bundle}/Contents/PlugIns" "${_hw_plugin}")
+    set(_hw_sdk_plugin "@_hw_qt_prefix@/plugins/${_hw_plugin_relative}")
+    if(NOT EXISTS "${_hw_sdk_plugin}")
+        message(FATAL_ERROR "The Qt SDK plugin source is missing: ${_hw_sdk_plugin}")
+    endif()
+    execute_process(
+        COMMAND "@_hw_ditto_executable@" "${_hw_sdk_plugin}" "${_hw_plugin}"
+        RESULT_VARIABLE _hw_plugin_restore_result
+        ERROR_VARIABLE _hw_plugin_restore_error
+    )
+    if(NOT _hw_plugin_restore_result EQUAL 0)
+        message(FATAL_ERROR
+            "Restoring Qt plugin ${_hw_plugin_relative} failed "
+            "(${_hw_plugin_restore_result}).\n${_hw_plugin_restore_error}")
+    endif()
+endforeach()
+
+message(STATUS
+    "Restored the Qt SDK's signed framework/plugin files and the bundle-relative app executable")

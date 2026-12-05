@@ -45,7 +45,7 @@ Acceptance: no join across whitespace/line boundary; unsupported combination rem
 
 ## M7 — Template scan import
 Tasks: template generator with unique template ID and registration marks, printed layout and manifest, OpenCV perspective/segmentation, approved vectorizer, review screen, import transaction. No general handwritten OCR. Separate stroke and filled outline types.
-Acceptance: synthetic rotated/perspective image recovers intended cells; cropped/unknown template rejected or manual mapping required; no overwrite without consent; batch failure preserves profile; review and import result reproducible with fixtures. Document limits and license of vectorizer.
+Acceptance: synthetic rotated/perspective image recovers intended cells; default crop excludes printed key/ID labels; cropped/unknown template rejected or manual mapping required; no overwrite without consent; batch failure, aggregate-command-limit rejection, or cancellation preserves the profile; review and import result reproducible with fixtures. Registration and bounded file reads stay off the GUI thread. Document limits and license of vectorizer.
 
 ## M8 — Document Studio polish
 Tasks: page backgrounds, mm controls, presets, localization, recent files and search, keyboard shortcuts, accessibility, CLI export, 100-page handling, progress/cancel. Implement SQLite index if catalog benchmark supports it.

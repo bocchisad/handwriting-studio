@@ -6,12 +6,76 @@
     {
       "name": "gtest",
       "version>=": "1.18.0"
+    },
+    {
+      "name": "libzip",
+      "default-features": false,
+      "version>=": "1.11.4"
+    },
+    {
+      "name": "nlohmann-json",
+      "version>=": "3.12.0"
+    },
+    {
+      "name": "openssl",
+      "version>=": "3.5.10"
+    },
+    {
+      "name": "pugixml",
+      "version>=": "1.16"
+    },
+    {
+      "name": "utf8proc",
+      "version>=": "2.12.0"
     }
   ],
+  "features": {
+    "scan-import": {
+      "description": "Optional offline image registration and template scan import",
+      "dependencies": [
+        {
+          "name": "opencv4",
+          "default-features": false,
+          "features": [
+            "calib3d",
+            "jpeg",
+            "png",
+            "quirc",
+            "tiff"
+          ],
+          "version>=": "4.14.0"
+        }
+      ]
+    }
+  },
   "overrides": [
     {
       "name": "gtest",
       "version": "1.18.0"
+    },
+    {
+      "name": "pugixml",
+      "version": "1.16"
+    },
+    {
+      "name": "nlohmann-json",
+      "version": "3.12.0"
+    },
+    {
+      "name": "utf8proc",
+      "version": "2.12.0"
+    },
+    {
+      "name": "libzip",
+      "version": "1.11.4"
+    },
+    {
+      "name": "openssl",
+      "version": "3.5.10"
+    },
+    {
+      "name": "opencv4",
+      "version": "4.14.0"
     }
   ]
 }

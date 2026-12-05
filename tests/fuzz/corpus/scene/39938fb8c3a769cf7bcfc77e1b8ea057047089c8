@@ -1,0 +1,302 @@
+{
+  "cursive_preset_id": null,
+  "diagnostics": [
+    {
+      "code": "MISSING_GLYPH",
+      "message": "No authored profile glyph matches this source grapheme.",
+      "severity": "error",
+      "source_range": {
+        "byte_length": 1,
+        "byte_offset": 3
+      }
+    }
+  ],
+  "disclosure": "Digitally generated artwork from authored profile glyphs; not a handwritten original.",
+  "engine_algorithm_version": 2,
+  "export_allowed": false,
+  "pages": [
+    {
+      "height_mm": 297.0,
+      "ink_bounds_mm": {
+        "max_x": 50.26681456027727,
+        "max_y": 22.20742602691054,
+        "min_x": 16.230756474397825,
+        "min_y": 17.217498161718247
+      },
+      "items": [
+        {
+          "advance_mm": 6.201384660065174,
+          "baseline_mm": {
+            "x": 15.0,
+            "y": 23.4
+          },
+          "bounds_mm": {
+            "max_x": 20.046993188284084,
+            "max_y": 22.20742602691054,
+            "min_x": 16.230756474397825,
+            "min_y": 17.437130134552714
+          },
+          "glyph_key": "a",
+          "kind": "glyph",
+          "paths_mm": [
+            {
+              "commands": [
+                {
+                  "point": {
+                    "x": 16.230756474397825,
+                    "y": 22.20742602691054
+                  },
+                  "type": "move_to"
+                },
+                {
+                  "point": {
+                    "x": 20.046993188284084,
+                    "y": 22.20742602691054
+                  },
+                  "type": "line_to"
+                },
+                {
+                  "point": {
+                    "x": 19.36492141235494,
+                    "y": 17.437130134552714
+                  },
+                  "type": "line_to"
+                },
+                {
+                  "type": "close"
+                }
+              ],
+              "paint": {
+                "fill": [
+                  35,
+                  69,
+                  142,
+                  255
+                ],
+                "fill_rule": "nonzero"
+              }
+            }
+          ],
+          "placeholder_label": "",
+          "placement_id": "1",
+          "source_range": {
+            "byte_length": 1,
+            "byte_offset": 0
+          },
+          "variant_id": "002"
+        },
+        {
+          "advance_mm": 5.995419586189091,
+          "baseline_mm": {
+            "x": 25.401384660065172,
+            "y": 23.4
+          },
+          "bounds_mm": {
+            "max_x": 30.167531782475862,
+            "max_y": 22.20091608276218,
+            "min_x": 26.570280030762408,
+            "min_y": 17.40458041381091
+          },
+          "glyph_key": "b",
+          "kind": "glyph",
+          "paths_mm": [
+            {
+              "commands": [
+                {
+                  "point": {
+                    "x": 26.570280030762408,
+                    "y": 22.20091608276218
+                  },
+                  "type": "move_to"
+                },
+                {
+                  "point": {
+                    "x": 30.167531782475862,
+                    "y": 22.20091608276218
+                  },
+                  "type": "line_to"
+                },
+                {
+                  "point": {
+                    "x": 29.447235637694614,
+                    "y": 17.40458041381091
+                  },
+                  "type": "line_to"
+                },
+                {
+                  "type": "close"
+                }
+              ],
+              "paint": {
+                "fill": [
+                  35,
+                  69,
+                  142,
+                  255
+                ],
+                "fill_rule": "nonzero"
+              }
+            }
+          ],
+          "placeholder_label": "",
+          "placement_id": "2",
+          "source_range": {
+            "byte_length": 1,
+            "byte_offset": 2
+          },
+          "variant_id": "001"
+        },
+        {
+          "advance_mm": 7.800000000000001,
+          "baseline_mm": {
+            "x": 31.526130086480638,
+            "y": 23.4
+          },
+          "bounds_mm": null,
+          "glyph_key": "\\",
+          "kind": "missing_glyph",
+          "paths_mm": [],
+          "placeholder_label": "Missing glyph: \\",
+          "placement_id": "3",
+          "source_range": {
+            "byte_length": 1,
+            "byte_offset": 3
+          },
+          "variant_id": ""
+        },
+        {
+          "advance_mm": 6.075177930034698,
+          "baseline_mm": {
+            "x": 39.32613008648064,
+            "y": 23.4
+          },
+          "bounds_mm": {
+            "max_x": 44.22803896917434,
+            "max_y": 22.184964413993058,
+            "min_x": 40.582932211153526,
+            "min_y": 17.3248220699653
+          },
+          "glyph_key": "n",
+          "kind": "glyph",
+          "paths_mm": [
+            {
+              "commands": [
+                {
+                  "point": {
+                    "x": 40.582932211153526,
+                    "y": 22.184964413993058
+                  },
+                  "type": "move_to"
+                },
+                {
+                  "point": {
+                    "x": 44.22803896917434,
+                    "y": 22.184964413993058
+                  },
+                  "type": "line_to"
+                },
+                {
+                  "point": {
+                    "x": 43.787587330834654,
+                    "y": 17.3248220699653
+                  },
+                  "type": "line_to"
+                },
+                {
+                  "type": "close"
+                }
+              ],
+              "paint": {
+                "fill": [
+                  35,
+                  69,
+                  142,
+                  255
+                ],
+                "fill_rule": "nonzerm"
+              }
+            }
+          ],
+          "placeholder_label": "",
+          "placement_id": "4",
+          "source_range": {
+            "byte_length": 1,
+            "byte_offset": 4
+          },
+          "variant_id": "001"
+        },
+        {
+          "advance_mm": 6.182501838281752,
+          "baseline_mm": {
+            "x": 45.31391680211667,
+            "y": 23.4
+          },
+          "bounds_mm": {
+            "max_x": 50.26681456027727,
+            "max_y": 22.163499632343648,
+            "min_x": 46.55731345730821,
+            "min_y": 17.217498161718247
+          },
+          "glyph_key": "c",
+          "kind": "glyph",
+          "paths_mm": [
+            {
+              "commands": [
+                {
+                  "point": {
+                    "x": 46.55731345730821,
+                    "y": 22.163499632343648
+                  },
+                  "type": "move_to"
+                },
+                {
+                  "point": {
+                    "x": 50.26681456027727,
+                    "y": 22.163499632343648
+                  },
+                  "type": "line_to"
+                },
+                {
+                  "point": {
+                    "x": 49.67614952658985,
+                    "y": 17.217498161718247
+                  },
+                  "type": "line_to"
+                },
+                {
+                  "type": "close"
+                }
+              ],
+              "paint": {
+                "fill": [
+                  35,
+                  69,
+                  142,
+                  255
+                ],
+                "fill_rule": "nonzero"
+              }
+            }
+          ],
+          "placeholder_label": "",
+          "placement_id": "5",
+          "source_range": {
+            "byte_length": 1,
+            "byte_offset": 5
+          },
+          "variant_id": "001"
+        }
+      ],
+      "number": 1,
+      "width_mm": 210.0
+    }
+  ],
+  "profile": {
+    "content_hash": "6da9028t3edbad237be9453721a8c43cb0413e026dd17afaa07964dc717b29d4",
+    "id": "8f2d0f72-6924-4e0f-a347-c3f148e0b001"
+  },
+  "schema": "hwscene",
+  "schema_version": 2,
+  "seed": "7",
+  "source_text": "a b\\nc"
+}

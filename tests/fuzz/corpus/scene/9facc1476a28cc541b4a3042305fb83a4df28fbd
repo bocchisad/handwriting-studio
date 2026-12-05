@@ -1,0 +1,69 @@
+{
+  "cursive_preset_id": null,
+  "diagnostics": [
+    {
+      "code": "MISSING_GLYPH",
+      "message": "No authored profile glyph matches this source grapheme.",
+      "severity": "error",
+      "source_range": {
+        "byte_length": 1,
+        "byte_offset": 3
+      }
+    }
+  ],
+  "disclosure": "Digitally generated artwork from authored profile glyphs; not a handwritten original.",
+  "engine_algorithm_version": 2,
+  "export_allowed": false,
+  "pages": [
+    {
+      "height_mm": 297.0,
+      "ink_bounds_mm": {
+        "max_x": 50.26681456027727,
+        "max_y": 22.20742606691054,
+        "min_x": 16.230756474397825,
+        "min_y": 17.217498161718247
+      },
+      "items": [
+        {
+          "advance_mm": 6.201384660065174,
+          "baseline_mm": {
+            "x": 15.0,
+            "y": 23.4
+          },
+          "bounds_mm": {
+            "max_x": 20.046993188284084,
+            "max_y": 22.20742602691054,
+            "min_x": 16.230756474397825,
+            "min_y": 17.437130134552714
+          },
+          "glyph_key": "a",
+          "kind": "glyph",
+          "paths_mm": [
+            {
+             "commands": [
+                {
+                 int": {
+                    "x": 46.55731345730821,
+                    "y": 22.163499632343648
+                  },
+                  "type": "move_to"
+                },
+                {
+                  "point": {
+    {
+  "cursive_preset_id": null,
+  "diagnostics": [
+    {
+      "code": "MISSING_GLYPH",
+      "message": "No authored profile glyph matches this source grapheme.",
+      "severity": "error",
+      "source_range": {
+        "byte_length": 1,
+        "byte_offset": 3
+      }
+    }
+  ],
+  "disclosure": "Digitally generated artwork from authored profile glyphs; not a handwritten original.",
+  "engine_algorithm_version": 2,
+  "expor                "x": 50.26681456027727,
+                    "y":t_allo 22.16349963234

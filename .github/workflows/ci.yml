@@ -16,8 +16,13 @@ jobs:
         include:
           - os: ubuntu-24.04
             sanitizers: true
+            scan_import: true
           - os: macos-15
             sanitizers: false
+            scan_import: false
+          - os: windows-2025
+            sanitizers: false
+            scan_import: false
     runs-on: ${{ matrix.os }}
     env:
       VCPKG_BASELINE: 259647f0608545963fa235c5829cfd4db3d28acf
@@ -36,7 +41,8 @@ jobs:
         if: runner.os == 'macOS'
         run: brew install cmake ninja pkgconf
 
-      - name: Bootstrap pinned vcpkg
+      - name: Bootstrap pinned vcpkg on Unix
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           VCPKG_ROOT="$RUNNER_TEMP/vcpkg"
@@ -48,13 +54,41 @@ jobs:
           test "$(git -C "$VCPKG_ROOT" rev-parse HEAD)" = "$VCPKG_BASELINE"
           "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
 
+      - name: Bootstrap pinned vcpkg on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vcpkgRoot = Join-Path $env:RUNNER_TEMP 'vcpkg'
+          git init $vcpkgRoot
+          git -C $vcpkgRoot remote add origin https://github.com/microsoft/vcpkg.git
+          git -C $vcpkgRoot fetch --depth=1 origin $env:VCPKG_BASELINE
+          git -C $vcpkgRoot checkout --detach FETCH_HEAD
+          $actualBaseline = (git -C $vcpkgRoot rev-parse HEAD).Trim()
+          if ($actualBaseline -ne $env:VCPKG_BASELINE) {
+            throw "Expected vcpkg baseline $env:VCPKG_BASELINE, received $actualBaseline"
+          }
+          & (Join-Path $vcpkgRoot 'bootstrap-vcpkg.bat') -disableMetrics
+          if ($LASTEXITCODE -ne 0) {
+            throw "vcpkg bootstrap failed with exit code $LASTEXITCODE"
+          }
+          Add-Content -Path $env:GITHUB_ENV -Value "VCPKG_ROOT=$vcpkgRoot" -Encoding utf8
+
       - name: Verify build tools
+        if: runner.os != 'Windows'
         run: |
           cmake --version
           ninja --version
           pkg-config --version
 
+      - name: Verify Windows build tools
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          cmake --version
+          ninja --version
+
       - name: Configure, build, and test Debug and Release
+        if: runner.os != 'Windows'
         shell: bash
         run: |
           for preset in dev release; do
@@ -63,9 +97,40 @@ jobs:
             ctest --preset "$preset" --output-on-failure
           done
 
+      - name: Configure, build, and test Debug and Release with MSVC
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $vsInstall = & $vswhere -latest -products '*' -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          if (-not $vsInstall) {
+            throw 'Could not locate a Visual Studio installation with the x64 C++ tools.'
+          }
+          $vsDevCmd = Join-Path $vsInstall 'Common7\Tools\VsDevCmd.bat'
+          $commands = @(
+            'cmake --preset dev',
+            'cmake --build --preset dev --parallel 4',
+            'ctest --preset dev --output-on-failure',
+            'cmake --preset release',
+            'cmake --build --preset release --parallel 4',
+            'ctest --preset release --output-on-failure'
+          )
+          $commandLine = 'call "{0}" -arch=x64 -host_arch=x64 && {1}' -f $vsDevCmd, ($commands -join ' && ')
+          & cmd.exe /d /s /c $commandLine
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
       - name: Configure, build, and test with sanitizers
         if: matrix.sanitizers
         run: |
           cmake --preset sanitize
           cmake --build --preset sanitize --parallel
           ctest --preset sanitize --output-on-failure
+
+      - name: Configure, build, and test scan import
+        if: matrix.scan_import
+        run: |
+          cmake --preset scan-dev
+          cmake --build --preset scan-dev --parallel 4
+          ctest --preset scan-dev --output-on-failure
