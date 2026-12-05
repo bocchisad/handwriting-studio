@@ -1,11 +1,14 @@
 # Third-party notices
 
-Generated (UTC): `2026-12-05T18:55:25Z`
+Generated (UTC): `2026-12-04T12:00:00Z`
 
 ## Project components
 
 - **Handwriting Studio 0.1.0** — License: `GPL-3.0-or-later`; Copyright: `Copyright (C) 2026 bocchisad`; see the root `LICENSE` file.
-- **Qt 6.12.0** — License: `NOASSERTION`; verify the selected modules' terms before distribution.
+- **Qt 6.12.0** — selected license: `LGPL-3.0-only` for dynamically linked QtCore, QtGui, QtWidgets, QtDBus, and the bundled Cocoa, offscreen, macOS style, GIF, ICO, and JPEG plugins. Qt's published module pages offer LGPLv3 or GPLv2 for these modules.
+  - Qt's SDK SBOM is included at `licenses/Qt/qtbase-6.12.0.spdx.json`; it lists bundled QtBase components, third-party attributions, and license declarations.
+  - The complete Qt third-party license-text set and corresponding source are not staged in this local validation package.
+- This package is not for distribution.
 
 ## Installed vcpkg packages
 

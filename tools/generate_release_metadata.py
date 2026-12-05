@@ -22,6 +22,15 @@ TOOL_VERSION = "1.0"
 NOASSERTION = "NOASSERTION"
 APPLICATION_LICENSE = "GPL-3.0-or-later"
 APPLICATION_COPYRIGHT = "Copyright (C) 2026 bocchisad"
+QT_DISTRIBUTION_LICENSE = "LGPL-3.0-only"
+QT_DECLARED_LICENSE = (
+    "LicenseRef-Qt-Commercial OR LGPL-3.0-only OR GPL-2.0-only OR GPL-3.0-only"
+)
+QT_RUNTIME_COMPONENTS = (
+    "Core", "Gui", "Widgets", "DBus", "QCocoaIntegrationPlugin",
+    "QOffscreenIntegrationPlugin", "QMacStylePlugin", "QGifPlugin",
+    "QICOPlugin", "QJpegPlugin",
+)
 
 
 class MetadataError(Exception):
@@ -224,18 +233,61 @@ def _package_record(package: Package) -> dict[str, Any]:
     return record
 
 
-def _unresolved_package(name: str, version: str, purpose: str) -> dict[str, Any]:
+def validate_qt_sbom(qt_sbom_path: Path, qt_version: str) -> dict[str, Any]:
+    qt_sbom_path = Path(qt_sbom_path)
+    if not qt_sbom_path.is_file() or qt_sbom_path.is_symlink():
+        raise MetadataError(f"Qt SDK SBOM does not exist as a regular file: {qt_sbom_path}")
+    try:
+        document = json.loads(qt_sbom_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeError, json.JSONDecodeError) as error:
+        raise MetadataError(f"cannot parse Qt SDK SBOM {qt_sbom_path}: {error}") from error
+    if not isinstance(document, dict) or document.get("spdxVersion") != SPDX_VERSION:
+        raise MetadataError("Qt SDK SBOM must be an SPDX 2.3 document")
+    if document.get("name") != f"qtbase-{qt_version}":
+        raise MetadataError(f"Qt SBOM version mismatch: expected qtbase-{qt_version}")
+    packages = document.get("packages")
+    if not isinstance(packages, list):
+        raise MetadataError("Qt SDK SBOM packages must be an array")
+    records = {item.get("name"): item for item in packages if isinstance(item, dict)}
+    for component_name in QT_RUNTIME_COMPONENTS:
+        component = records.get(component_name)
+        if component is None:
+            raise MetadataError(f"missing Qt runtime SBOM component {component_name!r}")
+        if component.get("versionInfo") != qt_version:
+            raise MetadataError(f"Qt SBOM component {component_name!r} has the wrong version")
+        expression = component.get("licenseConcluded")
+        if not isinstance(expression, str) or "LGPL-3.0-only" not in expression:
+            raise MetadataError(
+                f"Qt SBOM component {component_name!r} does not document the LGPL-3.0-only route")
+    return document
+
+
+def _qt_package(version: str, source_materials_included: bool) -> dict[str, Any]:
+    if source_materials_included:
+        package_comment = (
+            "Selected LGPL-3.0-only route for dynamically linked QtCore, QtGui, QtWidgets, "
+            "QtDBus and bundled Qt plugins. The matching Qt SDK SBOM and source license texts "
+            f"are included under licenses/Qt; corresponding Qt source is in Source/qtbase-everywhere-src-{version}.tar.xz."
+        )
+    else:
+        package_comment = (
+            "Selected LGPL-3.0-only route for dynamically linked QtCore, QtGui, QtWidgets, "
+            "QtDBus and bundled Qt plugins. The matching Qt SDK SBOM is included under "
+            "licenses/Qt and the selected LGPL text is included in the app bundle, but corresponding Qt source "
+            "and the complete third-party license-text set are not staged; "
+            "this package is for local validation only."
+        )
     return {
-        "name": name,
-        "SPDXID": _spdx_id(purpose.casefold(), name, version),
+        "name": "Qt",
+        "SPDXID": _spdx_id("library", "Qt", version),
         "versionInfo": version,
         "downloadLocation": NOASSERTION,
         "filesAnalyzed": False,
-        "licenseConcluded": NOASSERTION,
-        "licenseDeclared": NOASSERTION,
-        "copyrightText": NOASSERTION,
-        "primaryPackagePurpose": purpose,
-        "comment": "License and distribution terms have not been reviewed by the project owner.",
+        "licenseConcluded": QT_DISTRIBUTION_LICENSE,
+        "licenseDeclared": QT_DECLARED_LICENSE,
+        "copyrightText": "The Qt Company Ltd. and other contributors",
+        "primaryPackagePurpose": "LIBRARY",
+        "comment": package_comment,
     }
 
 
@@ -272,13 +324,14 @@ def _created_string(created: datetime | None) -> str:
 
 
 def build_spdx_document(packages: list[Package], app_version: str, qt_version: str,
-                        created: datetime | None = None) -> dict[str, Any]:
+                        created: datetime | None = None,
+                        source_materials_included: bool = False) -> dict[str, Any]:
     if not app_version or not qt_version:
         raise MetadataError("application and Qt versions must be nonempty")
     created_text = _created_string(created)
     package_records = [
         _application_package(app_version),
-        _unresolved_package("Qt", qt_version, "LIBRARY"),
+        _qt_package(qt_version, source_materials_included),
         *(_package_record(package) for package in sorted(
             packages, key=lambda item: (item.name.casefold(), item.version)))
     ]
@@ -367,7 +420,8 @@ def validate_spdx_document(document: dict[str, Any]) -> None:
 
 
 def render_notices(packages: list[Package], app_version: str, qt_version: str,
-                   created: datetime | None = None) -> str:
+                   created: datetime | None = None,
+                   source_materials_included: bool = False) -> str:
     created_text = _created_string(created)
     ordered_packages = sorted(packages, key=lambda item: (item.name.casefold(), item.version))
     lines = [
@@ -379,7 +433,17 @@ def render_notices(packages: list[Package], app_version: str, qt_version: str,
         "",
         f"- **Handwriting Studio {app_version}** — License: `{APPLICATION_LICENSE}`; "
         f"Copyright: `{APPLICATION_COPYRIGHT}`; see the root `LICENSE` file.",
-        f"- **Qt {qt_version}** — License: `{NOASSERTION}`; verify the selected modules' terms before distribution.",
+        f"- **Qt {qt_version}** — selected license: `{QT_DISTRIBUTION_LICENSE}` for dynamically linked "
+        "QtCore, QtGui, QtWidgets, QtDBus, and the bundled Cocoa, offscreen, macOS style, GIF, ICO, "
+        "and JPEG plugins. Qt's published module pages offer LGPLv3 or GPLv2 for these modules.",
+        "  - Qt's SDK SBOM is included at `licenses/Qt/qtbase-" + qt_version + ".spdx.json`; it lists bundled QtBase components, third-party attributions, and license declarations.",
+        ("  - Qt license texts are included at `licenses/Qt/LICENSES/`.\n"
+         "  - Qt corresponding source: `Source/qtbase-everywhere-src-" + qt_version + ".tar.xz`.\n"
+         "  - Rebuild/relink instructions: `Source/RELINKING.md`.\n"
+         "- Application and Qt source materials, plus the complete Qt third-party license-text set, are included with this package."
+         if source_materials_included else
+         "  - The complete Qt third-party license-text set and corresponding source are not staged in this local validation package.\n"
+         "- This package is not for distribution."),
         "",
         "## Installed vcpkg packages",
         "",
@@ -440,13 +504,30 @@ def _write_text_atomically(path: Path, contents: str) -> None:
         raise MetadataError(f"cannot write {path.name}: {error}") from error
 
 
+def _copy_qt_sbom(qt_sbom_path: Path, qt_version: str, output_dir: Path) -> None:
+    validate_qt_sbom(qt_sbom_path, qt_version)
+    destination = output_dir / "licenses" / "Qt" / f"qtbase-{qt_version}.spdx.json"
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        shutil.copyfile(qt_sbom_path, destination)
+    except OSError as error:
+        raise MetadataError(f"cannot copy Qt SDK SBOM: {error}") from error
+
+
 def generate(installed_root: Path, qt_version: str, output_dir: Path,
-             app_version: str, created: datetime | None = None) -> tuple[Path, Path]:
+             app_version: str, created: datetime | None = None,
+             qt_sbom_path: Path | None = None,
+             source_materials_included: bool = False) -> tuple[Path, Path]:
     installed_root = Path(installed_root)
     output_dir = Path(output_dir)
+    if qt_sbom_path is None:
+        raise MetadataError("the exact Qt SDK SBOM is required")
     packages = collect_installed_packages(installed_root)
-    document = build_spdx_document(packages, app_version, qt_version, created)
-    notices = render_notices(packages, app_version, qt_version, created)
+    _copy_qt_sbom(qt_sbom_path, qt_version, output_dir)
+    document = build_spdx_document(packages, app_version, qt_version, created,
+                                   source_materials_included)
+    notices = render_notices(packages, app_version, qt_version, created,
+                             source_materials_included)
     _copy_copyright_files(installed_root, packages, output_dir)
     sbom_path = output_dir / "sbom.spdx.json"
     notices_path = output_dir / "THIRD_PARTY_NOTICES.md"
@@ -472,13 +553,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--installed-root", required=True, type=Path,
                         help="vcpkg installed triplet root, for example out/build/macos-package/vcpkg_installed/arm64-osx")
     parser.add_argument("--qt-version", required=True, help="installed Qt SDK version")
+    parser.add_argument("--qt-sbom", required=True, type=Path,
+                        help="matching SPDX 2.3 SBOM shipped by the Qt SDK")
+    parser.add_argument("--source-materials-included", action="store_true",
+                        help="the package build stages exact application and Qt source archives")
     parser.add_argument("--output-dir", required=True, type=Path, help="directory for SPDX, notices and copied copyright files")
     arguments = parser.parse_args(argv)
     repository_root = Path(__file__).resolve().parent.parent
     try:
         sbom_path, notices_path = generate(
             arguments.installed_root, arguments.qt_version, arguments.output_dir,
-            _project_version(repository_root))
+            _project_version(repository_root), qt_sbom_path=arguments.qt_sbom,
+            source_materials_included=arguments.source_materials_included)
     except MetadataError as error:
         print(f"release metadata error: {error}", file=sys.stderr)
         return 2

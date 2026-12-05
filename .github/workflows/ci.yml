@@ -98,6 +98,15 @@ jobs:
           cmake --version
           ninja --version
 
+      - name: Run release tooling unit tests
+        if: runner.os != 'Windows'
+        run: python3 -m unittest discover -s tests/tools -v
+
+      - name: Run release tooling unit tests on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: python -m unittest discover -s tests/tools -v
+
       - name: Configure, build, and test Debug and Release
         if: runner.os != 'Windows'
         shell: bash

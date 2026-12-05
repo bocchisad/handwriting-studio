@@ -1,0 +1,20 @@
+set(_hw_package_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
+execute_process(
+    COMMAND
+        "@Python3_EXECUTABLE@"
+        "@CMAKE_CURRENT_SOURCE_DIR@/tools/prepare_release_sources.py"
+        --source-root "@CMAKE_CURRENT_SOURCE_DIR@"
+        --commit "@_hw_package_source_revision@"
+        --version "@PROJECT_VERSION@"
+        --qt-source-archive "@HW_QT_SOURCE_ARCHIVE@"
+        --output-root "${_hw_package_root}"
+    RESULT_VARIABLE _hw_source_result
+    OUTPUT_VARIABLE _hw_source_output
+    ERROR_VARIABLE _hw_source_error
+)
+if(NOT _hw_source_result EQUAL 0)
+    message(FATAL_ERROR
+        "Release source staging failed (${_hw_source_result}).\n"
+        "${_hw_source_output}${_hw_source_error}")
+endif()
+message(STATUS "${_hw_source_output}")

@@ -99,6 +99,16 @@
       }
     },
     {
+      "name": "macos-distribution",
+      "displayName": "Local macOS package with corresponding source materials (unsigned)",
+      "inherits": "macos-package",
+      "binaryDir": "${sourceDir}/out/build/${presetName}",
+      "cacheVariables": {
+        "HW_BUILD_DISTRIBUTION_PACKAGE": "ON",
+        "HW_QT_SOURCE_ARCHIVE": "$env{HW_QT_SOURCE_ARCHIVE}"
+      }
+    },
+    {
       "name": "scan-dev",
       "displayName": "Scan import (Debug, core)",
       "inherits": "dev",
@@ -165,6 +175,10 @@
     {
       "name": "macos-package",
       "configurePreset": "macos-package"
+    },
+    {
+      "name": "macos-distribution",
+      "configurePreset": "macos-distribution"
     },
     {
       "name": "scan-dev",

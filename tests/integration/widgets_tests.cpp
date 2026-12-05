@@ -314,6 +314,26 @@ TEST(WidgetsTests, MainWindowProvidesSampleProfileEditorPreviewAndGenerationCont
     const auto* progress = window.findChild<QProgressBar*>(QStringLiteral("jobProgress"));
     ASSERT_NE(progress, nullptr);
     EXPECT_FALSE(progress->isVisible());
+
+    auto* about_action = window.findChild<QAction*>(QStringLiteral("aboutHandwritingStudioAction"));
+    ASSERT_NE(about_action, nullptr);
+    window.show();
+    QCoreApplication::processEvents();
+    about_action->trigger();
+    QCoreApplication::processEvents();
+    QMessageBox* about_dialog = nullptr;
+    for (auto* widget : QApplication::topLevelWidgets()) {
+        auto* message = qobject_cast<QMessageBox*>(widget);
+        if (message != nullptr && message->isVisible()
+            && message->text().contains(QStringLiteral("Qt 6.12.0"))) {
+            about_dialog = message;
+            break;
+        }
+    }
+    ASSERT_NE(about_dialog, nullptr);
+    const QString about_text = about_dialog->text();
+    about_dialog->close();
+    EXPECT_TRUE(about_text.contains(QStringLiteral("LGPL-3.0-only")));
 }
 
 TEST(WidgetsTests, GlyphCoverageTargetsShowExplicitDenominatorsAndMissingRows)

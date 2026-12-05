@@ -494,6 +494,7 @@ public:
         variation_action->setShortcut(QKeySequence{Qt::CTRL | Qt::SHIFT | Qt::Key_N});
         auto* help_menu = owner.menuBar()->addMenu(ui_text(owner, "Help", "Справка"));
         auto* about_action = help_menu->addAction(ui_text(owner, "About Handwriting Studio", "О Студии рукописного текста"));
+        about_action->setObjectName(QStringLiteral("aboutHandwritingStudioAction"));
 
         QObject::connect(pdf_action, &QAction::triggered, &owner, [this] { export_pdf(); });
         QObject::connect(open_project_action, &QAction::triggered, &owner, [this] { open_project_dialog(); });
@@ -513,8 +514,10 @@ public:
         QObject::connect(about_action, &QAction::triggered, &owner, [this] {
             QMessageBox::about(&owner, ui_text(owner, "About Handwriting Studio", "О приложении"),
                 ui_text(owner,
-                    "Handwriting Studio creates digital artwork from authored profile glyphs. It is not a handwritten original.",
-                    "Студия создаёт цифровые изображения из нарисованных символов профиля. Это не оригинальная рукопись."));
+                    "Handwriting Studio creates digital artwork from authored profile glyphs. It is not a handwritten original.\n\n"
+                    "This application uses Qt 6.12.0, dynamically linked under LGPL-3.0-only. See THIRD_PARTY_NOTICES.md and licenses/Qt/LICENSES in this app's Resources. The source-complete distribution package includes the corresponding Qt source and relinking instructions.",
+                    "Студия создаёт цифровые изображения из нарисованных символов профиля. Это не оригинальная рукопись.\n\n"
+                    "Приложение использует Qt 6.12.0 с динамической компоновкой по LGPL-3.0-only. Уведомления THIRD_PARTY_NOTICES.md и тексты лицензий доступны в Resources приложения. В комплект поставки с исходным кодом входят исходники Qt и инструкции по пересборке и компоновке."));
         });
 
         state_label = new QLabel{ui_text(owner, "Ready", "Готово"), &owner};

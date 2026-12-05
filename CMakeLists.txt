@@ -8,6 +8,10 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(HW_BUILD_GUI "Build the Qt Widgets application" OFF)
 option(HW_BUILD_MACOS_PACKAGE "Build an installable local macOS arm64 app bundle" OFF)
+option(HW_BUILD_DISTRIBUTION_PACKAGE
+    "Include corresponding application and Qt source materials in the macOS package" OFF)
+set(HW_QT_SOURCE_ARCHIVE "" CACHE FILEPATH
+    "Official Qt 6.12.0 qtbase source archive required for a source-complete macOS package")
 option(HW_BUILD_TESTS "Build unit and integration tests" ON)
 option(HW_BUILD_BENCHMARKS "Build benchmarks (introduced in M2)" OFF)
 option(HW_ENABLE_SCAN_IMPORT "Build scan import (introduced in M7)" OFF)
@@ -458,6 +462,9 @@ if(HW_BUILD_GUI)
     endif()
 
     add_executable(handwriting-studio src/app/handwriting_studio_main.cpp)
+    if(HW_BUILD_DISTRIBUTION_PACKAGE AND NOT HW_BUILD_MACOS_PACKAGE)
+        message(FATAL_ERROR "HW_BUILD_DISTRIBUTION_PACKAGE requires HW_BUILD_MACOS_PACKAGE.")
+    endif()
     if(HW_BUILD_MACOS_PACKAGE)
         if(NOT APPLE)
             message(FATAL_ERROR "HW_BUILD_MACOS_PACKAGE is supported only on macOS.")
@@ -484,6 +491,7 @@ if(HW_BUILD_GUI)
         )
         get_filename_component(_hw_qt_prefix "${Qt6Core_DIR}/../../.." ABSOLUTE)
         set(_hw_qt_lib_dir "${_hw_qt_prefix}/lib")
+        set(_hw_qt_sbom "${_hw_qt_prefix}/sbom/qtbase-${Qt6Core_VERSION}.spdx.json")
         set(_hw_qoffscreen_plugin "${_hw_qt_prefix}/plugins/platforms/libqoffscreen.dylib")
         set(_hw_macdeployqt "${_hw_qt_prefix}/bin/macdeployqt")
         find_program(_hw_ditto_executable ditto REQUIRED)
@@ -492,6 +500,9 @@ if(HW_BUILD_GUI)
         endif()
         if(NOT EXISTS "${_hw_macdeployqt}")
             message(FATAL_ERROR "The selected Qt SDK has no macdeployqt: ${_hw_macdeployqt}")
+        endif()
+        if(NOT EXISTS "${_hw_qt_sbom}")
+            message(FATAL_ERROR "The selected Qt SDK has no matching SPDX SBOM: ${_hw_qt_sbom}")
         endif()
         qt_generate_deploy_app_script(
             TARGET handwriting-studio
@@ -503,7 +514,13 @@ if(HW_BUILD_GUI)
         install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE"
             DESTINATION "handwriting-studio.app/Contents/Resources"
         )
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/Qt/LICENSES/LGPL-3.0-only.txt"
+            DESTINATION "handwriting-studio.app/Contents/Resources/licenses/Qt/LICENSES"
+        )
         install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/LICENSE" DESTINATION .)
+        install(FILES "${CMAKE_CURRENT_SOURCE_DIR}/licenses/Qt/LICENSES/LGPL-3.0-only.txt"
+            DESTINATION "licenses/Qt/LICENSES"
+        )
         install(DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}/examples/synthetic-generation-profile/"
             DESTINATION "handwriting-studio.app/Contents/Resources/profiles/synthetic-generation-profile"
         )
@@ -528,12 +545,67 @@ if(HW_BUILD_GUI)
         )
         install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/generate-release-metadata.cmake")
 
+        if(HW_BUILD_DISTRIBUTION_PACKAGE)
+            if(NOT HW_QT_SOURCE_ARCHIVE OR NOT EXISTS "${HW_QT_SOURCE_ARCHIVE}")
+                message(FATAL_ERROR
+                    "HW_BUILD_DISTRIBUTION_PACKAGE requires HW_QT_SOURCE_ARCHIVE to point at the official Qt 6.12.0 qtbase source archive.")
+            endif()
+            get_filename_component(_hw_qt_source_name "${HW_QT_SOURCE_ARCHIVE}" NAME)
+            if(NOT _hw_qt_source_name STREQUAL "qtbase-everywhere-src-6.12.0.tar.xz")
+                message(FATAL_ERROR
+                    "HW_QT_SOURCE_ARCHIVE must be qtbase-everywhere-src-6.12.0.tar.xz.")
+            endif()
+            file(SHA256 "${HW_QT_SOURCE_ARCHIVE}" _hw_qt_source_sha256)
+            if(NOT _hw_qt_source_sha256 STREQUAL
+               "a951bd163c7b80fc6b8c88d7668fb56abf91c152373e13c10666763238131307")
+                message(FATAL_ERROR "HW_QT_SOURCE_ARCHIVE SHA-256 does not match the pinned Qt source archive.")
+            endif()
+            find_package(Git REQUIRED)
+            execute_process(
+                COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_CURRENT_SOURCE_DIR}" rev-parse HEAD
+                RESULT_VARIABLE _hw_git_head_result
+                OUTPUT_VARIABLE _hw_package_source_revision
+                ERROR_VARIABLE _hw_git_head_error
+                OUTPUT_STRIP_TRAILING_WHITESPACE
+            )
+            string(LENGTH "${_hw_package_source_revision}" _hw_package_source_revision_length)
+            if(NOT _hw_git_head_result EQUAL 0 OR
+               NOT _hw_package_source_revision MATCHES "^[0-9a-f]+$" OR
+               NOT _hw_package_source_revision_length EQUAL 40)
+                message(FATAL_ERROR "Could not determine the exact Git source revision: ${_hw_git_head_error}")
+            endif()
+            execute_process(
+                COMMAND "${GIT_EXECUTABLE}" -C "${CMAKE_CURRENT_SOURCE_DIR}"
+                    status --porcelain=v1 --untracked-files=all
+                RESULT_VARIABLE _hw_git_status_result
+                OUTPUT_VARIABLE _hw_git_status
+                ERROR_VARIABLE _hw_git_status_error
+                OUTPUT_STRIP_TRAILING_WHITESPACE
+            )
+            if(NOT _hw_git_status_result EQUAL 0 OR NOT _hw_git_status STREQUAL "")
+                message(FATAL_ERROR
+                    "Distribution packaging requires a clean Git source tree. ${_hw_git_status_error}${_hw_git_status}")
+            endif()
+            configure_file(
+                "${CMAKE_CURRENT_SOURCE_DIR}/cmake/package/stage-release-sources.cmake.in"
+                "${CMAKE_CURRENT_BINARY_DIR}/stage-release-sources.cmake"
+                @ONLY
+            )
+            install(SCRIPT "${CMAKE_CURRENT_BINARY_DIR}/stage-release-sources.cmake")
+        endif()
+
         set(CPACK_GENERATOR "DragNDrop")
         set(CPACK_PACKAGE_NAME "HandwritingStudio")
         set(CPACK_PACKAGE_VERSION "${PROJECT_VERSION}")
-        set(CPACK_PACKAGE_FILE_NAME "HandwritingStudio-${PROJECT_VERSION}-macOS-arm64")
+        if(HW_BUILD_DISTRIBUTION_PACKAGE)
+            set(CPACK_PACKAGE_FILE_NAME "HandwritingStudio-${PROJECT_VERSION}-macOS-arm64-source")
+            set(CPACK_PACKAGE_DESCRIPTION_SUMMARY
+                "Local unsigned Handwriting Studio macOS arm64 package with corresponding sources")
+        else()
+            set(CPACK_PACKAGE_FILE_NAME "HandwritingStudio-${PROJECT_VERSION}-macOS-arm64")
+            set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Local unsigned Handwriting Studio macOS arm64 validation package")
+        endif()
         set(CPACK_DMG_VOLUME_NAME "Handwriting Studio ${PROJECT_VERSION}")
-        set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "Local unsigned Handwriting Studio macOS arm64 package")
         set(CPACK_PACKAGE_VENDOR "bocchisad")
         include(CPack)
     endif()

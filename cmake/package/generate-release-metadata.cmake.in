@@ -1,11 +1,17 @@
 set(_hw_package_root "$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}")
+set(_hw_metadata_command
+    "@Python3_EXECUTABLE@"
+    "@CMAKE_CURRENT_SOURCE_DIR@/tools/generate_release_metadata.py"
+    --installed-root "@CMAKE_BINARY_DIR@/vcpkg_installed/@VCPKG_TARGET_TRIPLET@"
+    --qt-version "@Qt6Core_VERSION@"
+    --qt-sbom "@_hw_qt_sbom@"
+    --output-dir "${_hw_package_root}"
+)
+if("@HW_BUILD_DISTRIBUTION_PACKAGE@" STREQUAL "ON")
+    list(APPEND _hw_metadata_command --source-materials-included)
+endif()
 execute_process(
-    COMMAND
-        "@Python3_EXECUTABLE@"
-        "@CMAKE_CURRENT_SOURCE_DIR@/tools/generate_release_metadata.py"
-        --installed-root "@CMAKE_BINARY_DIR@/vcpkg_installed/@VCPKG_TARGET_TRIPLET@"
-        --qt-version "@Qt6Core_VERSION@"
-        --output-dir "${_hw_package_root}"
+    COMMAND ${_hw_metadata_command}
     RESULT_VARIABLE _hw_metadata_result
     OUTPUT_VARIABLE _hw_metadata_output
     ERROR_VARIABLE _hw_metadata_error
@@ -16,3 +22,21 @@ if(NOT _hw_metadata_result EQUAL 0)
         "${_hw_metadata_output}${_hw_metadata_error}")
 endif()
 message(STATUS "${_hw_metadata_output}")
+
+set(_hw_app_resources "${_hw_package_root}/handwriting-studio.app/Contents/Resources")
+file(MAKE_DIRECTORY "${_hw_app_resources}/licenses/Qt")
+file(COPY_FILE
+    "${_hw_package_root}/THIRD_PARTY_NOTICES.md"
+    "${_hw_app_resources}/THIRD_PARTY_NOTICES.md"
+    ONLY_IF_DIFFERENT
+)
+file(COPY_FILE
+    "${_hw_package_root}/sbom.spdx.json"
+    "${_hw_app_resources}/sbom.spdx.json"
+    ONLY_IF_DIFFERENT
+)
+file(COPY_FILE
+    "${_hw_package_root}/licenses/Qt/qtbase-@Qt6Core_VERSION@.spdx.json"
+    "${_hw_app_resources}/licenses/Qt/qtbase-@Qt6Core_VERSION@.spdx.json"
+    ONLY_IF_DIFFERENT
+)

@@ -31,7 +31,7 @@ These selections are versioned by the vcpkg baseline but are not fetched, built,
 
 The owner selected **GPL-3.0-or-later** for Handwriting Studio. The root `LICENSE` file includes the GNU GPL version 3 text and identifies the project copyright as `Copyright (C) 2026 bocchisad`. SPDX and package notices declare the same application license.
 
-The application license does not determine the Qt license. Qt documents LGPLv3 and GPLv3 routes for Qt applications, with terms varying by module. Before distributing a package, verify the exact Qt modules and third-party components shipped, select an allowed Qt route, and include required notices and source or relinking materials.
+The application license does not determine the Qt license. For the Qt 6.12.0 runtime currently bundled by this project, select Qt's LGPL-3.0-only route for dynamically linked QtBase modules and plug-ins. ADR 0012 records the shipped components, source-complete package, and relinking procedure. The default local validation package remains non-distributable because it omits corresponding sources and license texts; a macOS release also remains blocked on Developer ID signing and notarization.
 
 If permissive reuse or closed-source forks become a priority, MIT remains an alternative for the project's code, but changing the application license would require a later owner decision and would not change Qt's separate terms.
 
