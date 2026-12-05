@@ -18,7 +18,7 @@ set(HW_LIBFUZZER_RUNTIME "" CACHE FILEPATH
 
 add_library(hw_project_options INTERFACE)
 if(MSVC)
-    target_compile_options(hw_project_options INTERFACE /W4 /permissive-)
+    target_compile_options(hw_project_options INTERFACE /W4 /permissive- /utf-8)
 elseif(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(hw_project_options INTERFACE
         -Wall
