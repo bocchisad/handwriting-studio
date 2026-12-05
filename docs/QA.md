@@ -92,7 +92,7 @@ The M2 Release baseline is recorded in [`benchmarks/M2-engine-baseline.md`](benc
 - [x] Verify the configured hosted platform matrix. Windows 2025 and macOS 15 Debug/Release each passed 164/164; Ubuntu 24.04 Debug/Release/ASan-UBSan each passed 164/164; Ubuntu `scan-dev` passed 196/196. GUI and scan-GUI remain locally verified only.
 - [ ] Obtain owner review/approval of application and Qt distribution terms before distributing any artifact. The local app bundle has no Developer ID signature or notarization and is not approved for distribution.
 
-M9 local acceptance and the configured hosted CI matrix are complete. The reviewed P2 staging-path race is fixed and the full core suite passes in dev and ASan/UBSan. The local package is not approved for distribution until licensing, signing, and notarization are reviewed.
+M9 local acceptance and the configured hosted CI matrix are complete. The reviewed P2 staging-path race is fixed; the full core suite passes in dev and ASan/UBSan, and follow-up hosted run [47536368545](https://github.com/bocchisad/handwriting-studio/actions/runs/47536368545) passes on Ubuntu 24.04, macOS 15, and Windows 2025. The local package is not approved for distribution until licensing, signing, and notarization are reviewed.
 
 ## Definition of done
 Build and tests genuinely pass on claimed environment; new tests exercise changed behavior; no unrelated changes; warnings/errors handled; no unresolved critical data-loss/security bugs; docs and STATUS updated; screenshot or steps for GUI changes; exact commands/results recorded, skipped tests justified. Code review checks RAII, thread ownership, input validation, deterministic scene, no silent fallback, accessibility, export safety and scope.

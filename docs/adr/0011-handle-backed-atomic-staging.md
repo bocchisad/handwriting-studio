@@ -27,7 +27,7 @@ Both `write_zip_archive_atomically` and `write_bytes_atomically` used this patte
 - Staging data cannot be redirected to a replacement symlink between reservation and output. If the staging name changes during writing, the writer reports an I/O error instead of publishing it.
 - ZIP writing now depends on libzip's documented writable-source callback contract. The callback implements seek, tell, read, write, commit, rollback, remove, stat, and error commands and catches exceptions at the C callback boundary.
 - Tests first reproduced the byte-writer symlink overwrite on the prior implementation. After the change, both replacement tests confirm the victim and destination remain unchanged and that output reached the originally reserved file.
-- Local verification: full core CTest passed 166/166 in dev and 166/166 in the ASan/UBSan preset; hosted platform validation is recorded in `STATUS.md` after the follow-up CI run.
+- Verification: full core CTest passed 166/166 in dev and 166/166 in the ASan/UBSan preset. Hosted run [47536368545](https://github.com/bocchisad/handwriting-studio/actions/runs/47536368545) passed all configured Ubuntu 24.04, macOS 15, and Windows 2025 jobs after the follow-up ZIP size-limit error mapping fix.
 
 ## References
 
