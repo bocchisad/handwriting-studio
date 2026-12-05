@@ -133,10 +133,12 @@ private:
     if (parent.empty()) {
         parent = ".";
     }
-    const std::string base = destination.filename().string();
     for (int attempt = 0; attempt < 64; ++attempt) {
         const auto id = serial.fetch_add(1U, std::memory_order_relaxed);
-        const auto candidate = parent / ("." + base + ".tmp." + std::to_string(id));
+        std::filesystem::path candidate_name{u8"."};
+        candidate_name += destination.filename();
+        candidate_name += std::filesystem::path{".tmp." + std::to_string(id)};
+        const auto candidate = parent / candidate_name;
 #ifdef _WIN32
         HANDLE handle = CreateFileW(candidate.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
                                     FILE_ATTRIBUTE_TEMPORARY, nullptr);

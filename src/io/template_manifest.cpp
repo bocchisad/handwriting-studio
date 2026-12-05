@@ -353,9 +353,11 @@ using Json = nlohmann::json;
         return std::unexpected{make_error(ErrorCode::io_error, "template manifest parent directory does not exist")};
     }
     static std::atomic<std::uint64_t> serial{};
-    const auto base = destination.filename().string();
     for (unsigned attempt = 0; attempt < 64U; ++attempt) {
-        const auto staged = parent / ("." + base + ".tmp." + std::to_string(serial.fetch_add(1U)));
+        std::filesystem::path staged_name{u8"."};
+        staged_name += destination.filename();
+        staged_name += std::filesystem::path{".tmp." + std::to_string(serial.fetch_add(1U))};
+        const auto staged = parent / staged_name;
 #ifdef _WIN32
         HANDLE file = CreateFileW(staged.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
                                   FILE_ATTRIBUTE_TEMPORARY, nullptr);

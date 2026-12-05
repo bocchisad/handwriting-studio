@@ -102,6 +102,19 @@ TEST(TemplateManifestTests, RoundTripsVersionOnePageGeometryAndCellKeys)
     EXPECT_EQ(loaded->pages[0].cells[1].glyph_key, "é");
 }
 
+TEST(TemplateManifestTests, SavesAndLoadsUnicodeDestinationPath)
+{
+    TemporaryDirectory temporary;
+    const auto path = temporary.path() / std::filesystem::path{u8"Шаблон.hwtemplate"};
+    const auto expected = valid_manifest();
+
+    const auto saved = save_template_manifest_atomically(expected, path);
+    ASSERT_TRUE(saved) << (saved ? "" : saved.error().message);
+    const auto loaded = load_template_manifest(path);
+    ASSERT_TRUE(loaded) << (loaded ? "" : loaded.error().message);
+    EXPECT_EQ(loaded->template_id, expected.template_id);
+}
+
 TEST(TemplateManifestTests, RejectsUnknownVersionDuplicateCellIdsAndOutOfPageGeometry)
 {
     TemporaryDirectory temporary;
