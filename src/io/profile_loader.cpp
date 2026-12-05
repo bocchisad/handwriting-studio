@@ -25,8 +25,6 @@
 #include <utility>
 #include <vector>
 
-#include <sys/stat.h>
-
 namespace hw::io {
 namespace {
 
@@ -378,15 +376,19 @@ public:
             if (zip_file_get_external_attributes(archive_.get(), index, 0,
                                                  &operating_system, &external_attributes) == 0 &&
                 operating_system == ZIP_OPSYS_UNIX) {
-                const mode_t mode = static_cast<mode_t>(external_attributes >> 16U);
-                if (S_ISLNK(mode)) {
+                constexpr zip_uint32_t type_mask = 0170000U;
+                constexpr zip_uint32_t symlink_type = 0120000U;
+                constexpr zip_uint32_t directory_type = 0040000U;
+                constexpr zip_uint32_t regular_type = 0100000U;
+                const zip_uint32_t type = (external_attributes >> 16U) & type_mask;
+                if (type == symlink_type) {
                     return std::unexpected{make_error(ErrorCode::invalid_archive,
                                                       "profile archive contains a symlink")};
                 }
-                if (S_ISDIR(mode)) {
+                if (type == directory_type) {
                     is_directory = true;
                 }
-                if (mode != 0 && !S_ISDIR(mode) && !S_ISREG(mode)) {
+                if (type != 0U && type != directory_type && type != regular_type) {
                     return std::unexpected{make_error(ErrorCode::invalid_archive,
                                                       "profile archive contains a non-regular entry")};
                 }

@@ -145,7 +145,8 @@ void write_v2_profile(const std::filesystem::path& root)
             const zip_int64_t index = zip_file_add(archive, name.c_str(), source, ZIP_FL_ENC_RAW);
             if (index < 0 || zip_file_set_external_attributes(
                                   archive, static_cast<zip_uint64_t>(index), 0,
-                                  ZIP_OPSYS_UNIX, static_cast<zip_uint32_t>((S_IFLNK | 0777) << 16)) != 0) {
+                                  ZIP_OPSYS_UNIX,
+                                  static_cast<zip_uint32_t>((0120000U | 0777U) << 16U)) != 0) {
                 if (index < 0) {
                     zip_source_free(source);
                 }
