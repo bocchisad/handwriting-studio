@@ -1,14 +1,12 @@
 # M4 — Persistent projects implementation plan
 
-> **For agentic workers:** execute tasks in order with test-first RED/GREEN checks. Keep this plan and `STATUS.md` current at every milestone gate.
-
 **Goal:** Save and reopen a self-contained `.hwproject` that preserves source/settings and its immutable generated scene, works without the original profile, and supports safe atomic save, recovery, and recent projects.
 
 **Architecture:** A Qt-free `hw_application` project service owns the project snapshot and shared scene codec; `hw_io` supplies safe archive and embedded profile adapters. The Widgets edge provides dialogs, autosave scheduling, local recent paths, and a recovery choice. Opening restores the frozen scene and never regenerates implicitly.
 
 **Tech Stack:** C++23, existing libzip 1.11.4, nlohmann/json 3.12.0, OpenSSL SHA-256, Qt 6.12.0 Widgets/QSettings, GoogleTest, existing synthetic profile fixtures.
 
-**Spec:** [`docs/superpowers/specs/2026-12-04-m4-project-storage-design.md`](../superpowers/specs/2026-12-04-m4-project-storage-design.md), [`ROADMAP.md`](../../ROADMAP.md) M4, [`docs/FORMATS.md`](../FORMATS.md) `.hwproject`.
+**Spec:** [`docs/design/2026-12-04-m4-project-storage-design.md`](../design/2026-12-04-m4-project-storage-design.md), [`ROADMAP.md`](../../ROADMAP.md) M4, [`docs/FORMATS.md`](../FORMATS.md) `.hwproject`.
 
 ## Global Constraints
 

@@ -1,14 +1,12 @@
 # M5 Glyph Editor Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use `superpowers:executing-plans` to implement this plan task-by-task. Steps use checkbox syntax. Do not commit unless explicitly requested; `AGENTS.md` controls this repository.
-
 **Goal:** Add a native glyph editor that browses coverage, edits vector variants with undo/redo, imports the constrained SVG subset, and saves safe profile revisions without changing frozen project scenes or bundled samples.
 
 **Architecture:** A Qt-free `hw_application::ProfileEditSession` owns a validated draft and checked variant operations. `hw_io` serializes, validates, atomically writes, and returns the canonical immutable profile revision. The Widgets layer supplies a browser, custom-painted glyph canvas, Qt undo commands, dialogs, and main-window/project integration; edits become available to generation only through an explicit Generate action.
 
 **Tech Stack:** C++23, current Qt 6.12.0 Widgets/Gui/Test SDK, existing profile/geometry/SVG/archive adapters, `QUndoStack`, GoogleTest and Qt Test. No new external dependency.
 
-**Spec:** [`docs/superpowers/specs/2026-12-04-m5-glyph-editor-design.md`](../superpowers/specs/2026-12-04-m5-glyph-editor-design.md), [`ROADMAP.md`](../../ROADMAP.md) M5, [`SPEC.md`](../../SPEC.md) FR03/FR08, [`ARCHITECTURE.md`](../../ARCHITECTURE.md).
+**Spec:** [`docs/design/2026-12-04-m5-glyph-editor-design.md`](../design/2026-12-04-m5-glyph-editor-design.md), [`ROADMAP.md`](../../ROADMAP.md) M5, [`SPEC.md`](../../SPEC.md) FR03/FR08, [`ARCHITECTURE.md`](../../ARCHITECTURE.md).
 
 ## Global Constraints
 
@@ -170,7 +168,7 @@
 
 - Planning: M5 design and plan recorded. Tasks 1–6 and review are complete; the manual native smoke in Task 7 is unverified because the current desktop session does not expose an active native window.
 - Validation: Task 1 focused 13/13 and full core Debug 99/99; Task 2 focused 22/22 and full core Debug 104/104; Task 3 focused GUI 4/4 and full GUI Debug 125/125; Task 4 focused GUI 12/12, full GUI Debug 137/137, and full core Debug 106/106; Task 5 focused GUI 3/3, full GUI Debug 140/140, and full core Debug 106/106. Final clean matrix after Task 6: core Debug/Release/ASan-UBSan 107/107 each and GUI Debug/Release 145/145 each. Cocoa-QPA selected M5 UI tests: 14 passed, keyboard routing skipped because no native window became active.
-- Review: initial design builder check found no blockers; independent final code review found no Critical or Important issues after the aggregate profile limit, active baseline/ink bounds, unedited metric precision, and status documentation were addressed.
+- Review: independent final code review found no Critical or Important issues after the aggregate profile limit, active baseline/ink bounds, unedited metric precision, and status documentation were addressed.
 
 ## Final acceptance
 

@@ -6,13 +6,11 @@ Turn the supplied development kit into the first buildable Handwriting Studio co
 
 ## Current repository facts and assumptions
 
-- Project instructions and all Markdown documentation were read, including `AGENTS.md`, `README.md`, `SPEC.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `PLANS.md`, `STATUS.md`, and `docs/{BUILD,ENGINE,FORMATS,QA,UI}.md` plus `prompts/*.md`.
-- The only existing implementation-adjacent artifacts are documentation and synthetic profile examples; no application source, CMake files, or `.git` metadata exists in the available folder.
-- The actual available root is `HandwritingStudio/Handwriting_Studio_Codex_Kit`; the requested `Handwriting_Studio` path is absent in this host view. Work is scoped to the available kit root and only new build/source files will be added.
+- The M0 work began from documentation and synthetic profile examples; the build foundation and application source were added during this milestone.
 - Host is arm64 macOS 27.0.1 with Xcode 26.6, macOS SDK 26.5, Apple Clang 21.0.0. A standalone C++23 `<expected>` syntax probe passed. CMake, Ninja, vcpkg, and Qt were absent before setup.
 - Homebrew prefix is owned by the current user. Homebrew metadata reports CMake 4.5.1 and Ninja 1.13.2. Upstream vcpkg master resolved to `259647f0608545963fa235c5829cfd4db3d28acf`; use this exact real commit only after confirming its package metadata.
 - Git worktree isolation is unavailable because the supplied folder has no Git repository. Do not run `git init` or commit user files as part of M0.
-- The design is `docs/superpowers/specs/2026-12-03-m0-foundation-design.md`. A fresh builder check reported no important unanswered questions. The user requested execution, so the selected core-first approach proceeds without an extra approval pause.
+- The design is recorded in [`docs/design/2026-12-03-m0-foundation-design.md`](../design/2026-12-03-m0-foundation-design.md); the selected approach kept the initial build core-first.
 
 ## Scope and non-goals
 
@@ -110,7 +108,6 @@ Checkpoint: a reader can reproduce the tested core build and distinguish tested 
 - Task 2 — complete: watched the test fail because `result.hpp` was absent, implemented the Qt-free API, and passed all four tests in dev, release, and ASan/UBSan presets.
 - Task 3 — complete: all configure/build/test presets work; JSON and CMake presets parse; CI passes actionlint; the core link graph and binary contain no Qt dependency. After the M0 handoff, the user requested a GitHub repository; hosted CI passed on Ubuntu 24.04 and macOS 15 after the initial push.
 - Task 4 — complete: toolchain/dependency ADRs, README, build docs, and STATUS updated with actual evidence and unresolved limitations.
-- Independent builder check: `nothing important left`.
 - Independent final review: no Critical or Important issues. A stale progress line was corrected to keep this plan consistent with STATUS.
 - Ruling: no `.git` metadata exists, so worktree isolation and Git diff/commit review were unavailable. Work proceeded in place without initializing Git; only planned new files and requested documentation were changed. Cost if wrong: no Git rollback is available, and unseen edits in those updated docs could not be separated; initial contents were read before editing.
 

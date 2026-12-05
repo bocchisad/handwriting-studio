@@ -1,14 +1,12 @@
 # M8 Document Studio Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Complete document appearance and physical-size controls, RU/EN selection, accessible desktop actions, 100-page handling, and CLI export without duplicating the generation or rendering pipeline.
 
 **Architecture:** Keep appearance in a Qt-free application value persisted in `.hwproject` v2, and adapt it to the existing shared Qt renderer. Add a Qt-backed CLI adapter only to GUI-enabled builds; the core CLI remains Qt-free.
 
 **Tech Stack:** C++23, Qt 6.12.0 Core/Gui/Widgets, CMake, Ninja, vcpkg, GoogleTest, existing project/archive and renderer targets.
 
-**Spec:** `docs/superpowers/specs/2026-12-04-m8-document-studio-design.md`, `ROADMAP.md` M8, `SPEC.md` FR05/FR06/FR10/FR12/FR13/FR14.
+**Spec:** [`docs/design/2026-12-04-m8-document-studio-design.md`](../design/2026-12-04-m8-document-studio-design.md), `ROADMAP.md` M8, `SPEC.md` FR05/FR06/FR10/FR12/FR13/FR14.
 
 ## Global Constraints
 
@@ -40,7 +38,7 @@
 - Modify `include/hw/ui/main_window.hpp`, `src/ui/main_window.cpp`, `src/ui/glyph_editor.cpp`, `src/ui/ligature_editor.cpp`, `src/ui/scan_import_dialog.cpp`; create `include/hw/ui/localization.hpp`, `src/ui/localization.cpp`: custom page dimensions, appearance controls, language setting, shortcuts, labels.
 - Modify `tests/integration/widgets_tests.cpp`, `CMakeLists.txt`: UI acceptance and scale-factor invocations.
 - Create `include/hw/cli/export.hpp`, `src/cli/export_qt.cpp`, `tests/integration/export_cli_tests.cpp`; modify `src/app/hwcli_main.cpp`, `CMakeLists.txt`: Qt-backed CLI command and tests.
-- Modify `ARCHITECTURE.md`, `docs/UI.md`, `docs/ENGINE.md`, `docs/QA.md`, `README.md`, `PLANS.md`, `STATUS.md`; add ADR 0009.
+- Modify `ARCHITECTURE.md`, `docs/UI.md`, `docs/ENGINE.md`, `docs/QA.md`, `README.md`, `STATUS.md`; add ADR 0009.
 
 ## Ordered Tasks
 

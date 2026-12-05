@@ -79,7 +79,7 @@ The M2 Release baseline is recorded in [`benchmarks/M2-engine-baseline.md`](benc
 
 ## M9 release checklist — complete locally
 
-- [x] Run deterministic geometry/generation properties and bounded SVG/scene-JSON fuzzing with ASan/UBSan. Evidence: `docs/superpowers/plans/2026-12-04-m9-release-hardening.md` Task 1 and ignored logs under `out/fuzz/`.
+- [x] Run deterministic geometry/generation properties and bounded SVG/scene-JSON fuzzing with ASan/UBSan. Evidence: [`docs/plans/M9-release-hardening.md`](plans/M9-release-hardening.md) Task 1 and ignored logs under `out/fuzz/`.
 - [x] Verify explicit project overwrite backup, failed-save preservation, and recovery-autosave behavior. Evidence: Task 2 and the project-store/widget tests recorded in the M9 plan.
 - [x] Generate the SPDX 2.3 inventory and notices from the package preset's installed vcpkg tree; declare Handwriting Studio `GPL-3.0-or-later` and retain `NOASSERTION` for Qt until its module route is reviewed. Evidence: staged `sbom.spdx.json`, `THIRD_PARTY_NOTICES.md`, and `licenses/`.
 - [x] Record five Release engine runs and five 100-page PDF runs with environment and resource use. Evidence: [`benchmarks/M9-release-profile.md`](benchmarks/M9-release-profile.md).

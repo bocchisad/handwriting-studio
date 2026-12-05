@@ -1,14 +1,12 @@
 # M9 Release Hardening Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Harden the accepted M8 application with bounded fuzz/property coverage, recoverable project overwrites, reproducible dependency and performance reports, a locally runnable macOS package, cross-platform core CI configuration, and bilingual user guidance.
 
 **Architecture:** Keep fuzzed parsers and project storage Qt-free. Add backup behavior to the application project-store API and call it only for explicit named-project saves. Generate release inventory from local vcpkg SPDX metadata, initially add the Qt package with unresolved licensing marked `NOASSERTION`, and package the GUI only for local macOS arm64 validation. The later application license selection is recorded in ADR 0002.
 
 **Tech Stack:** C++23, Qt 6.12.0, CMake/Ninja, pinned vcpkg, Clang libFuzzer, GoogleTest, Python standard library, CPack/Qt deployment helpers, GitHub Actions.
 
-**Spec:** `docs/superpowers/specs/2026-12-04-m9-release-hardening-design.md`, `ROADMAP.md` M9, `docs/QA.md`.
+**Spec:** [`docs/design/2026-12-04-m9-release-hardening-design.md`](../design/2026-12-04-m9-release-hardening-design.md), `ROADMAP.md` M9, `docs/QA.md`.
 
 ## Global Constraints
 
@@ -40,7 +38,7 @@
 - Create `tools/generate_release_metadata.py`, `tests/tools/test_generate_release_metadata.py`, and `docs/THIRD_PARTY_NOTICES.md`: local SPDX 2.3 and notice generation.
 - Modify `benchmarks/engine_bench.cpp` or add `tools/run_release_bench.py`; create `docs/benchmarks/M9-release-profile.md`: repeatable Release profile and measured results.
 - Modify `CMakeLists.txt`, `CMakePresets.json`, `docs/BUILD.md`, `.github/workflows/ci.yml`: macOS arm64 app/DMG staging, Qt runtime deployment, and core CI on available Ubuntu/macOS/Windows runners.
-- Create `docs/USER_GUIDE.md`; update `README.md`, `docs/QA.md`, `ARCHITECTURE.md`, `PLANS.md`, and `STATUS.md` with M9 procedures, evidence, limits, and gate state.
+- Create `docs/USER_GUIDE.md`; update `README.md`, `docs/QA.md`, `ARCHITECTURE.md`, and `STATUS.md` with M9 procedures, evidence, limits, and gate state.
 
 ## Ordered Tasks
 
@@ -107,7 +105,7 @@
 - [x] Run `actionlint`, YAML parsing, and all locally available CI-equivalent presets. The original plan left hosted checks pending; after the user explicitly authorized pushing, hosted run [47515052069](https://github.com/bocchisad/handwriting-studio/actions/runs/47515052069) passed the Ubuntu/macOS/Windows matrix.
 - [x] Add bilingual user steps for profile selection/search, document generation, page settings, save/reopen, recovery and `.bak`, scan template import/review, export, keyboard/accessibility notes, and limitations of synthetic artwork.
 - [x] Add an M9 release checklist covering build, tests, fuzzing, backup restore, dependency inventory, app launch, untested platforms, and licensing approval.
-- [x] Update `README.md`, `docs/BUILD.md`, `docs/QA.md`, `ARCHITECTURE.md`, `PLANS.md`, and `STATUS.md` with exact evidence and remaining risks.
+- [x] Update `README.md`, `docs/BUILD.md`, `docs/QA.md`, `ARCHITECTURE.md`, and `STATUS.md` with exact evidence and remaining risks.
 
 ### Task 7: M9 final acceptance and review
 

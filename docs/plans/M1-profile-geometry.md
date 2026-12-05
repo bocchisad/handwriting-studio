@@ -1,14 +1,12 @@
 # M1 Profile and Geometry Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Load and validate v1 handwriting profiles into immutable C++ snapshots, provide Qt-free canonical geometry, and expose validation through `hwcli`.
 
 **Architecture:** `hw_domain` owns structured errors; `hw_geometry` implements path math over core values; `hw_profile` composes immutable profile values from domain and geometry; `hw_io` is the only file/XML/JSON/ZIP boundary; `hwcli` calls `hw_io` and never changes input. Domain, geometry, and profile remain independent of Qt.
 
 **Tech Stack:** C++23, CMake/Ninja, manifest-mode vcpkg, GoogleTest, nlohmann/json 3.12.0 port revision 2, utf8proc 2.12.0, pugixml 1.16, libzip 1.11.4 with optional features disabled, OpenSSL 3.5.10 EVP SHA-256.
 
-**Spec:** `docs/superpowers/specs/2026-12-03-m1-profile-geometry-design.md`; gates in `ROADMAP.md` M1 and formats in `docs/FORMATS.md`.
+**Spec:** [`docs/design/2026-12-03-m1-profile-geometry-design.md`](../design/2026-12-03-m1-profile-geometry-design.md); gates in `ROADMAP.md` M1 and formats in `docs/FORMATS.md`.
 
 ## Global Constraints
 
@@ -118,4 +116,3 @@ M1 is complete only when every roadmap acceptance case has a real regression tes
 ## Review Notes
 
 - A builder review found no implementation blockers. It highlighted three details that are now fixed in the design/format: exact-byte hash semantics, declared plus actual ZIP byte accounting, and explicit metric/combining-mark bounds.
-- No commits are planned because `AGENTS.md` says not to commit unless requested.

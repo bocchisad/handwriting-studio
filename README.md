@@ -1,64 +1,63 @@
-# Handwriting Studio — Codex Development Kit
+# Handwriting Studio
 
-Версия спецификации: 1.0. Назначение: разработка локального редактора художественного рукописного текста на основе собственных образцов. M0–M8 приняты; M9 — укрепление релизной сборки — продолжается. Приложение включает Qt-free ядро C++23, ограниченный SVG-импорт, детерминированную генерацию, редактор символов и документов, автономные проекты, экспорт SVG/PDF/PNG и опциональный импорт сканов. Пользовательские инструкции собраны в [двуязычном руководстве](docs/USER_GUIDE.md); текущее состояние и доказательства сборок находятся в `STATUS.md`.
+[![CI workflow](https://img.shields.io/badge/CI-GitHub%20Actions-2088FF.svg?style=for-the-badge&logo=githubactions&logoColor=white)](https://github.com/bocchisad/handwriting-studio/actions)
+[![C++23](https://img.shields.io/badge/C%2B%2B-23-00599C.svg?style=for-the-badge&logo=cplusplus&logoColor=white)](https://en.cppreference.com/w/cpp/23)
+[![Qt 6.12 Widgets](https://img.shields.io/badge/Qt-6.12%20Widgets-41CD52.svg?style=for-the-badge&logo=qt&logoColor=white)](https://www.qt.io/)
+[![CMake 3.28+](https://img.shields.io/badge/CMake-3.28%2B-064F8C.svg?style=for-the-badge&logo=cmake&logoColor=white)](https://cmake.org/)
+[![Ninja](https://img.shields.io/badge/Build-Ninja-FF6C37.svg?style=for-the-badge&logo=ninja&logoColor=white)](https://ninja-build.org/)
+[![License GPL-3.0-or-later](https://img.shields.io/badge/License-GPL--3.0--or--later-6f42c1.svg?style=for-the-badge)](LICENSE)
 
-## Начало работы
-1. Клонируйте репозиторий или откройте его существующую рабочую копию; перед изменением проверьте `AGENTS.md` и текущее состояние git.
-2. Для сборки ядра используйте шаги из `docs/BUILD.md`. Для окна Qt задайте `HW_QT_ROOT` на установленный официальный Qt SDK и примените пресет `gui-dev`.
-3. Выполняйте этапы по порядку из `ROADMAP.md`. Проверяйте результаты и `STATUS.md` перед переходом к следующему этапу.
-4. После каждого этапа проверяйте сборку, тесты, демонстрацию и `STATUS.md`. Не смешивайте незавершённые этапы.
+Handwriting Studio is a native desktop application for creating vector handwriting profiles and composing expressive, editable documents from glyph artwork. It combines a C++23 typesetting engine with a Qt 6 Widgets editor; profiles and projects can be used locally without a runtime network service.
 
-Для работы с настольным приложением см. [Руководство пользователя](docs/USER_GUIDE.md) (русский и английский). Локальный macOS-пакет M9 не одобрен для распространения, пока владелец не проверит лицензии приложения и Qt.
+The app generates original digital artwork from SVG glyphs and user-authored variants. It keeps a visible disclosure that output is digitally generated and does not identify handwriting, verify authorship, or reproduce signatures.
 
-## Проверка профиля
+## Features
 
-Соберите проект по инструкциям в `docs/BUILD.md`, затем выполните `out/build/dev/hwcli validate-profile examples/profile` или укажите архив `.hwprofile`. Команда проверяет входные данные без их изменения и печатает ID, ревизию, число символов/вариантов и SHA-256. Для проверки генератора запустите `out/build/dev/hwcli generate examples/synthetic-generation-profile --text "hello, world!" --seed 42`; CLI выведет версионированную сцену JSON с исходными диапазонами, диагностикой и раскрытием о цифровом происхождении.
+- Build and edit glyph profiles from constrained SVG paths, with variants, metrics, and coverage diagnostics.
+- Generate repeatable multi-page layouts from UTF-8 text using an explicit seed, contextual variants, ligatures, and bounded style controls.
+- Adjust page size, margins, spacing, background, and color; preview and edit glyph placement on the page.
+- Save self-contained `.hwproject` documents with the resolved profile and frozen scene, then reopen them offline.
+- Export vector SVG pages and multi-page PDF, or raster PNG pages with configurable resolution.
+- Create printable `.hwtemplate` sheets and optionally import reviewed scans in scan-enabled builds; this is not OCR.
+- Use `hwcli` to validate profiles and generate scenes; GUI-enabled builds also provide document export commands.
 
-## CLI-экспорт (GUI-enabled сборка)
+## Scope
 
-Для PDF всех страниц или SVG выбранной страницы выполните после `gui-dev`:
+Text layout currently supports left-to-right Latin, Cyrillic, digits, and punctuation covered by the selected profile. Full right-to-left layout and complex Unicode shaping are not implemented. Scanned-template import requires review and does not recognize text or authorship.
+
+## Quick example
+
+After building the core preset, validate the sample profile or generate a scene as JSON:
 
 ```sh
-out/build/gui-dev/hwcli export examples/synthetic-generation-profile \
-  --text "hello, world!" --seed 42 --format pdf --output document.pdf \
-  --background ruled --background-color '#fffdf7ff'
+out/build/dev/hwcli validate-profile examples/profile
 
-out/build/gui-dev/hwcli export examples/synthetic-generation-profile \
-  --text "hello, world!" --seed 42 --format svg --page 1 --output page.svg
+out/build/dev/hwcli generate examples/synthetic-generation-profile \
+  --text "hello, world!" --seed 42
 ```
 
-PNG требует `--page` и принимает `--dpi 72..600`. CLI экспорт доступен только в сборке с Qt; core-only CLI остаётся без Qt. Существующий файл не заменяется без `--force`; ход PDF-экспорта выводится в stderr.
+## Build and documentation
 
-## Визуальная проверка M6
+The project uses C++23, CMake, Ninja, and manifest-mode vcpkg. Qt 6.12.0 is required for the desktop application; OpenCV is optional for scan import. See the [build guide](docs/BUILD.md) for toolchain setup and presets.
 
-Для детерминированного сравнения дискретного fallback, authored ligature и anchor-aligned варианта выполните `cmake --build --preset gui-dev --target hw_m6_visual_qa --parallel 4`, затем `QT_QPA_PLATFORM=offscreen out/build/gui-dev/hw_m6_visual_qa examples/m6-cursive-profile out/qa/m6-cursive-comparison.png`. Сравнение рисуется общим scene renderer; описание результата и принятые различия находятся в `docs/QA.md`.
+- [User guide](docs/USER_GUIDE.md)
+- [Architecture](ARCHITECTURE.md)
+- [Product specification](SPEC.md)
+- [Formats and file limits](docs/FORMATS.md)
+- [Engine and typography](docs/ENGINE.md)
+- [UI overview](docs/UI.md)
+- [Development status and verification](STATUS.md)
 
-## Карта документации
-| Файл | Назначение |
-|---|---|
-| AGENTS.md | Постоянные инструкции для Codex |
-| SPEC.md | Продуктовые требования, сценарии, границы |
-| ARCHITECTURE.md | Слои, CMake targets, модели и интерфейсы |
-| ROADMAP.md | M0–M9, зависимости, критерии приёмки |
-| PLANS.md | Формат плана сложных изменений |
-| STATUS.md | Текущее состояние (обновлять после работы) |
-| docs/FORMATS.md | SVG, JSON, контейнеры, миграции |
-| docs/ENGINE.md | Геометрия, типографика, компоновка и инварианты |
-| docs/UI.md | Рабочие пространства и пользовательские сценарии |
-| docs/BUILD.md | Инструменты, зависимости, CI, упаковка |
-| docs/USER_GUIDE.md | Пользовательские сценарии на русском и английском |
-| docs/QA.md | Тесты, метрики, безопасность, критерии релиза |
-| docs/plans/M6-artistic-cursive.md | План и свидетельства приёмки M6 |
-| examples/profile/ | Минимальный иллюстративный SVG-профиль |
-| prompts/ | Старт, продолжение и независимая проверка |
+Core CI builds and tests on Ubuntu 24.04, macOS 15, and Windows 2025. Sanitizer and scan-import jobs run on Ubuntu. The desktop suite and unsigned macOS arm64 package have been validated locally; the project does not yet claim desktop-package support on every CI platform.
 
-## Принятые решения и открытые вопросы
-Целевой стек C++23, Qt 6 Widgets, CMake, Ninja, vcpkg. Основной формат — SVG + JSON, SQLite только индекс. На M0 агент должен определить реально доступные компиляторы, выбрать конкретную совместимую версию Qt, зафиксировать зависимости, проверить их лицензии и сборку. Целевые метрики являются гипотезами до измерений. Сначала LTR, кириллица, латиница, цифры и знаки; полноценное RTL, сложное Unicode shaping и формулы — вне v1. Стратегия лицензирования проекта остаётся решением владельца. Пример в `examples/` синтетический, не почерк пользователя.
+## На русском
 
-## Справочная документация
-- Codex / репозиторные инструкции: https://developers.openai.com/cookbook/examples/codex/iterating-development-workflows-with-codex
-- Codex / ExecPlan: https://developers.openai.com/cookbook/articles/codex_exec_plans
-- Qt Paint System: https://doc.qt.io/qt-6/paintsystem.html
-- Qt SVG: https://doc.qt.io/qt-6/qsvgrenderer.html
-- Qt PDF: https://doc.qt.io/qt-6/qpdfwriter.html
-- vcpkg manifest: https://learn.microsoft.com/en-us/vcpkg/concepts/manifest-mode
+Handwriting Studio — нативное настольное приложение на C++23 и Qt 6 для создания векторных профилей почерка и художественной компоновки текста из SVG-символов. Одинаковый seed даёт повторяемые варианты; движок также поддерживает контекстные формы и авторские лигатуры. Документы можно редактировать, сохранять автономно и экспортировать в SVG, PDF и PNG.
+
+Профили и проекты работают локально. Сканирование шаблонов доступно в специальной сборке и требует ручной проверки импорта; распознавания текста и автора нет. Экспорт явно помечает цифровое происхождение композиции.
+
+См. [руководство пользователя](docs/USER_GUIDE.md), [сборку](docs/BUILD.md) и [форматы файлов](docs/FORMATS.md).
+
+## License
+
+Handwriting Studio is licensed under [GNU GPL v3 or any later version](LICENSE). Qt and other bundled dependencies have separate license terms. The local macOS package is a validation artifact and is not cleared for distribution while the shipped Qt modules and packaging requirements remain under review.

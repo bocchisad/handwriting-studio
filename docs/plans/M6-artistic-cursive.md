@@ -50,7 +50,7 @@ Primary implementation paths include `include/hw/profile/`, `src/profile/`, `src
 6. Add stable-ID preset selection, explicit placement-adjust mode, hit testing, page-mm drag, exact undo/redo, project persistence and exports from the edited scene.
 7. Create and inspect the deterministic comparison artifact; write ADR 0007; update user, format, engine and QA docs; run the clean build matrix; record truthful M6 acceptance in `STATUS.md`.
 
-Each task is test-first: add or change a focused regression, observe its failure, implement, then pass the targeted gate before advancing. The current SDD task ledger is `.superpowers/sdd/2026-12-04-m6-artistic-cursive/progress.md`.
+Each task was validated with focused regressions before its acceptance gate.
 
 ## Validation commands
 

@@ -1,14 +1,12 @@
 # M7 template scan import implementation plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
-
 **Goal:** Generate registered glyph sheets, rectify scanned pages, vectorize reviewed cells as strokes or outlines, and atomically import the accepted batch into an editable profile.
 
 **Architecture:** Add a Qt-free `hw_import` target behind `HW_ENABLE_SCAN_IMPORT`, with versioned template data owned by `hw_io`, OpenCV restricted to image registration and vectorization, and a transactional `hw_application::ScanImportSession`. Qt Widgets provides template creation, scan review and explicit profile conflict handling.
 
 **Tech Stack:** C++23, CMake/Ninja, vcpkg, OpenCV 4.14.0 (core/imgproc/imgcodecs/objdetect; Apache-2.0), Qt 6.12 Widgets, GoogleTest, existing profile/geometry/archive APIs.
 
-**Spec:** `docs/superpowers/specs/2026-12-04-m7-template-scan-import-design.md`
+**Spec:** [`docs/design/2026-12-04-m7-template-scan-import-design.md`](../design/2026-12-04-m7-template-scan-import-design.md)
 
 ## Global Constraints
 
@@ -43,7 +41,7 @@
 - `include/hw/ui/scan_import_dialog.hpp`, `src/ui/scan_import_dialog.cpp`: template creation, multi-image selection, page/cell review, retry/skip and conflict consent.
 - `CMakeLists.txt`, `CMakePresets.json`, `vcpkg.json`, `.github/workflows/ci.yml`: opt-in dependency, targets, scan-enabled presets, and CI coverage.
 - `tests/unit/template_manifest_tests.cpp`, `tests/unit/template_generator_tests.cpp`, `tests/unit/scan_vectorizer_tests.cpp`, `tests/integration/scan_registration_tests.cpp`, `tests/integration/scan_import_session_tests.cpp`, `tests/integration/scan_import_widgets_tests.cpp`: format, geometry, transaction and widget coverage using synthetic scans.
-- `docs/BUILD.md`, `docs/FORMATS.md`, `docs/ENGINE.md`, `ARCHITECTURE.md`, `README.md`, `docs/QA.md`, `docs/adr/0008-m7-template-scan-import.md`, `PLANS.md`, `STATUS.md`: documented boundaries, formats, use, dependency license, QA evidence and current gate.
+- `docs/BUILD.md`, `docs/FORMATS.md`, `docs/ENGINE.md`, `ARCHITECTURE.md`, `README.md`, `docs/QA.md`, `docs/adr/0008-m7-template-scan-import.md`, `STATUS.md`: documented boundaries, formats, use, dependency license, QA evidence and current gate.
 
 ## Interfaces
 
@@ -187,7 +185,7 @@
 
 **Files:**
 - Create: `docs/adr/0008-m7-template-scan-import.md`
-- Modify: `ARCHITECTURE.md`, `docs/BUILD.md`, `docs/FORMATS.md`, `docs/ENGINE.md`, `README.md`, `docs/QA.md`, `PLANS.md`, `STATUS.md`, `.github/workflows/ci.yml`
+- Modify: `ARCHITECTURE.md`, `docs/BUILD.md`, `docs/FORMATS.md`, `docs/ENGINE.md`, `README.md`, `docs/QA.md`, `STATUS.md`, `.github/workflows/ci.yml`
 
 **Interfaces:**
 - Consumes: tested M7 behavior and actual local/hosted build results from Tasks 1–6.

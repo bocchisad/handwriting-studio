@@ -20,12 +20,11 @@ Create a reproducible C++23 build and test foundation for Handwriting Studio so 
 
 ## Constraints
 
-- Follow `AGENTS.md`, `ARCHITECTURE.md`, `ROADMAP.md`, `docs/BUILD.md`, `docs/QA.md`, and `PLANS.md`.
+- Preserve the architecture boundaries in `ARCHITECTURE.md`, the milestone gates in `ROADMAP.md`, and the build and QA requirements in `docs/BUILD.md` and `docs/QA.md`.
 - `hw_domain` must not depend on Qt or GUI types.
 - C++23, CMake 3.28 minimum, Ninja, manifest-mode vcpkg, reproducible dependency versions, RAII, and explicit error returns.
 - The M0 gate permits a core-only configuration when Qt is unavailable, but GUI readiness must be reported as blocked until the selected Qt kit is installed and verified.
 - Do not claim a CI run without an actual remote run. Do not install privileged system software.
-- The requested workspace path is absent in this host view. The available project documentation is at `HandwritingStudio/Handwriting_Studio_Codex_Kit`; that directory has no `.git` metadata, so a Git worktree cannot be created without changing the user's repository setup.
 
 ## Approaches
 
