@@ -2,6 +2,10 @@
 
 #include "hw/unicode/text.hpp"
 
+#ifdef HW_ENABLE_IO_TEST_HOOKS
+#include "archive_test_hooks.hpp"
+#endif
+
 #include <zip.h>
 
 #include <algorithm>
@@ -100,34 +104,248 @@ struct ZipFileDeleter {
     }
 };
 
-class TemporaryPath final {
-public:
-    explicit TemporaryPath(std::filesystem::path path) : path_{std::move(path)} {}
-    ~TemporaryPath()
-    {
+class StagingFile final {
+  public:
+#ifdef _WIN32
+    StagingFile(std::filesystem::path path, HANDLE handle)
+        : path_{std::move(path)}, handle_{handle} {}
+#else
+    StagingFile(std::filesystem::path path, const int descriptor)
+        : path_{std::move(path)}, descriptor_{descriptor} {}
+#endif
+
+    ~StagingFile() {
+        close_handle();
         if (active_) {
             std::error_code ignored;
             std::filesystem::remove(path_, ignored);
         }
     }
-    TemporaryPath(const TemporaryPath&) = delete;
-    TemporaryPath& operator=(const TemporaryPath&) = delete;
-    TemporaryPath(TemporaryPath&& other) noexcept
+
+    StagingFile(const StagingFile &) = delete;
+    StagingFile &operator=(const StagingFile &) = delete;
+    StagingFile(StagingFile &&other) noexcept
         : path_{std::move(other.path_)}, active_{std::exchange(other.active_, false)}
+#ifdef _WIN32
+          ,
+          handle_{std::exchange(other.handle_, INVALID_HANDLE_VALUE)}
+#else
+          ,
+          descriptor_{std::exchange(other.descriptor_, -1)}
+#endif
     {
     }
-    TemporaryPath& operator=(TemporaryPath&&) = delete;
+    StagingFile &operator=(StagingFile &&) = delete;
 
-    [[nodiscard]] const std::filesystem::path& path() const noexcept { return path_; }
-    void release() noexcept { active_ = false; }
+    [[nodiscard]] const std::filesystem::path &path() const noexcept {
+        return path_;
+    }
+    void release() noexcept {
+        active_ = false;
+    }
 
-private:
+    [[nodiscard]] Result<std::uint64_t> size() const {
+#ifdef _WIN32
+        LARGE_INTEGER file_size{};
+        if (GetFileSizeEx(handle_, &file_size) == 0 || file_size.QuadPart < 0) {
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot inspect staged file handle")};
+        }
+        return static_cast<std::uint64_t>(file_size.QuadPart);
+#else
+        struct stat info{};
+        if (::fstat(descriptor_, &info) != 0 || info.st_size < 0) {
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot inspect staged file handle")};
+        }
+        return static_cast<std::uint64_t>(info.st_size);
+#endif
+    }
+
+    [[nodiscard]] Result<std::size_t> read_at(const std::uint64_t offset,
+                                              const std::span<std::byte> bytes) const {
+        if (bytes.empty()) {
+            return 0U;
+        }
+#ifdef _WIN32
+        if (offset > static_cast<std::uint64_t>(std::numeric_limits<LONGLONG>::max())) {
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "staged file offset is out of range")};
+        }
+        LARGE_INTEGER position{};
+        position.QuadPart = static_cast<LONGLONG>(offset);
+        if (SetFilePointerEx(handle_, position, nullptr, FILE_BEGIN) == 0) {
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot seek staged file handle")};
+        }
+        const DWORD request = static_cast<DWORD>(std::min<std::size_t>(bytes.size(), MAXDWORD));
+        DWORD read{};
+        if (ReadFile(handle_, bytes.data(), request, &read, nullptr) == 0) {
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot read staged file handle")};
+        }
+        return static_cast<std::size_t>(read);
+#else
+        if (offset > static_cast<std::uint64_t>(std::numeric_limits<off_t>::max())) {
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "staged file offset is out of range")};
+        }
+        const std::size_t request = std::min<std::size_t>(
+            bytes.size(), static_cast<std::size_t>(std::numeric_limits<ssize_t>::max()));
+        ssize_t read{};
+        do {
+            read = ::pread(descriptor_, bytes.data(), request, static_cast<off_t>(offset));
+        } while (read < 0 && errno == EINTR);
+        if (read < 0) {
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot read staged file handle")};
+        }
+        return static_cast<std::size_t>(read);
+#endif
+    }
+
+    [[nodiscard]] Result<void> write_at(const std::uint64_t offset,
+                                        const std::span<const std::byte> bytes) {
+        std::size_t written_total = 0U;
+        while (written_total < bytes.size()) {
+#ifdef _WIN32
+            const std::uint64_t position_value = offset + written_total;
+            if (position_value > static_cast<std::uint64_t>(std::numeric_limits<LONGLONG>::max())) {
+                return std::unexpected{
+                    make_error(ErrorCode::io_error, "staged file offset is out of range")};
+            }
+            LARGE_INTEGER position{};
+            position.QuadPart = static_cast<LONGLONG>(position_value);
+            if (SetFilePointerEx(handle_, position, nullptr, FILE_BEGIN) == 0) {
+                return std::unexpected{
+                    make_error(ErrorCode::io_error, "cannot seek staged file handle")};
+            }
+            const DWORD request =
+                static_cast<DWORD>(std::min<std::size_t>(bytes.size() - written_total, MAXDWORD));
+            DWORD written{};
+            if (WriteFile(handle_, bytes.data() + written_total, request, &written, nullptr) == 0 ||
+                written == 0U) {
+                return std::unexpected{
+                    make_error(ErrorCode::io_error, "cannot write staged file handle")};
+            }
+            written_total += static_cast<std::size_t>(written);
+#else
+            const std::uint64_t position_value = offset + written_total;
+            if (position_value > static_cast<std::uint64_t>(std::numeric_limits<off_t>::max())) {
+                return std::unexpected{
+                    make_error(ErrorCode::io_error, "staged file offset is out of range")};
+            }
+            const std::size_t request = std::min<std::size_t>(
+                bytes.size() - written_total,
+                static_cast<std::size_t>(std::numeric_limits<ssize_t>::max()));
+            const ssize_t written = ::pwrite(descriptor_, bytes.data() + written_total, request,
+                                             static_cast<off_t>(position_value));
+            if (written < 0) {
+                if (errno == EINTR) {
+                    continue;
+                }
+                return std::unexpected{
+                    make_error(ErrorCode::io_error, "cannot write staged file handle")};
+            }
+            if (written == 0) {
+                return std::unexpected{
+                    make_error(ErrorCode::io_error, "staged file write made no progress")};
+            }
+            written_total += static_cast<std::size_t>(written);
+#endif
+        }
+        return {};
+    }
+
+    [[nodiscard]] Result<void> truncate() {
+#ifdef _WIN32
+        LARGE_INTEGER position{};
+        if (SetFilePointerEx(handle_, position, nullptr, FILE_BEGIN) == 0 ||
+            SetEndOfFile(handle_) == 0) {
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot truncate staged file handle")};
+        }
+#else
+        if (::ftruncate(descriptor_, 0) != 0) {
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot truncate staged file handle")};
+        }
+#endif
+        return {};
+    }
+
+    [[nodiscard]] Result<void> flush() const {
+#ifdef _WIN32
+        if (FlushFileBuffers(handle_) == 0) {
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot flush staged file handle")};
+        }
+#else
+        if (::fsync(descriptor_) != 0) {
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot flush staged file handle")};
+        }
+#endif
+        return {};
+    }
+
+    [[nodiscard]] Result<bool> still_names_open_file() const {
+#ifdef _WIN32
+        HANDLE named_handle = CreateFileW(
+            path_.c_str(), FILE_READ_ATTRIBUTES,
+            FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL | FILE_FLAG_OPEN_REPARSE_POINT, nullptr);
+        if (named_handle == INVALID_HANDLE_VALUE) {
+            return false;
+        }
+        BY_HANDLE_FILE_INFORMATION opened_info{};
+        BY_HANDLE_FILE_INFORMATION named_info{};
+        const BOOL opened_ok = GetFileInformationByHandle(handle_, &opened_info);
+        const BOOL named_ok = GetFileInformationByHandle(named_handle, &named_info);
+        CloseHandle(named_handle);
+        if (opened_ok == 0 || named_ok == 0 ||
+            (named_info.dwFileAttributes & FILE_ATTRIBUTE_REPARSE_POINT) != 0U) {
+            return false;
+        }
+        return opened_info.dwVolumeSerialNumber == named_info.dwVolumeSerialNumber &&
+               opened_info.nFileIndexHigh == named_info.nFileIndexHigh &&
+               opened_info.nFileIndexLow == named_info.nFileIndexLow;
+#else
+        struct stat opened_info{};
+        struct stat named_info{};
+        if (::fstat(descriptor_, &opened_info) != 0 || ::lstat(path_.c_str(), &named_info) != 0 ||
+            !S_ISREG(named_info.st_mode)) {
+            return false;
+        }
+        return opened_info.st_dev == named_info.st_dev && opened_info.st_ino == named_info.st_ino;
+#endif
+    }
+
+  private:
+    void close_handle() noexcept {
+#ifdef _WIN32
+        if (handle_ != INVALID_HANDLE_VALUE) {
+            CloseHandle(handle_);
+            handle_ = INVALID_HANDLE_VALUE;
+        }
+#else
+        if (descriptor_ >= 0) {
+            static_cast<void>(::close(descriptor_));
+            descriptor_ = -1;
+        }
+#endif
+    }
+
     std::filesystem::path path_;
     bool active_{true};
+#ifdef _WIN32
+    HANDLE handle_{INVALID_HANDLE_VALUE};
+#else
+    int descriptor_{-1};
+#endif
 };
 
-[[nodiscard]] Result<TemporaryPath> reserve_temporary_path(const std::filesystem::path& destination)
-{
+[[nodiscard]] Result<StagingFile> reserve_temporary_path(const std::filesystem::path &destination) {
     static std::atomic<std::uint64_t> serial{};
     auto parent = destination.parent_path();
     if (parent.empty()) {
@@ -140,61 +358,302 @@ private:
         candidate_name += std::filesystem::path{".tmp." + std::to_string(id)};
         const auto candidate = parent / candidate_name;
 #ifdef _WIN32
-        HANDLE handle = CreateFileW(candidate.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW,
+        HANDLE handle = CreateFileW(candidate.c_str(), GENERIC_READ | GENERIC_WRITE | DELETE,
+                                    FILE_SHARE_READ | FILE_SHARE_DELETE, nullptr, CREATE_NEW,
                                     FILE_ATTRIBUTE_TEMPORARY, nullptr);
         if (handle != INVALID_HANDLE_VALUE) {
-            CloseHandle(handle);
-            return TemporaryPath{candidate};
+            return StagingFile{candidate, handle};
         }
         if (GetLastError() != ERROR_FILE_EXISTS && GetLastError() != ERROR_ALREADY_EXISTS) {
-            return std::unexpected{make_error(ErrorCode::io_error,
-                                              "cannot create project staging file")};
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot create project staging file")};
         }
 #else
-        const int descriptor = ::open(candidate.c_str(), O_CREAT | O_EXCL | O_WRONLY, S_IRUSR | S_IWUSR);
+        int flags = O_CREAT | O_EXCL | O_RDWR;
+#ifdef O_CLOEXEC
+        flags |= O_CLOEXEC;
+#endif
+#ifdef O_NOFOLLOW
+        flags |= O_NOFOLLOW;
+#endif
+        const int descriptor = ::open(candidate.c_str(), flags, S_IRUSR | S_IWUSR);
         if (descriptor >= 0) {
-            static_cast<void>(::close(descriptor));
-            return TemporaryPath{candidate};
+            return StagingFile{candidate, descriptor};
         }
         if (errno != EEXIST) {
-            return std::unexpected{make_error(ErrorCode::io_error,
-                                              "cannot create project staging file: " +
-                                                  std::error_code{errno, std::generic_category()}.message())};
+            return std::unexpected{
+                make_error(ErrorCode::io_error,
+                           "cannot create project staging file: " +
+                               std::error_code{errno, std::generic_category()}.message())};
         }
 #endif
     }
-    return std::unexpected{make_error(ErrorCode::io_error,
-                                      "cannot reserve a unique project staging file")};
+    return std::unexpected{
+        make_error(ErrorCode::io_error, "cannot reserve a unique project staging file")};
 }
 
-[[nodiscard]] Result<void> flush_file(const std::filesystem::path& path)
-{
-#ifdef _WIN32
-    HANDLE handle = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                                nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (handle == INVALID_HANDLE_VALUE) {
-        return std::unexpected{make_error(ErrorCode::io_error, "cannot open staged project for flush")};
+struct StagingZipSource final {
+    StagingZipSource(StagingFile &staging_file, const std::size_t maximum_size)
+        : file{&staging_file}, max_size{maximum_size} {
+        zip_error_init(&error);
     }
-    const BOOL flushed = FlushFileBuffers(handle);
-    CloseHandle(handle);
-    if (flushed == 0) {
-        return std::unexpected{make_error(ErrorCode::io_error, "cannot flush staged project")};
+
+    ~StagingZipSource() {
+        zip_error_fini(&error);
     }
-#else
-    const int descriptor = ::open(path.c_str(), O_RDONLY);
-    if (descriptor < 0) {
-        return std::unexpected{make_error(ErrorCode::io_error, "cannot open staged project for flush")};
+
+    StagingZipSource(const StagingZipSource &) = delete;
+    StagingZipSource &operator=(const StagingZipSource &) = delete;
+
+    StagingFile *file;
+    std::size_t max_size;
+    std::uint64_t read_offset{};
+    std::uint64_t write_offset{};
+    zip_error_t error{};
+    bool removed{};
+};
+
+void set_source_error(StagingZipSource &source, const int error_code) noexcept {
+    zip_error_set(&source.error, error_code, 0);
+}
+
+zip_int64_t staging_zip_source_callback(void *const user_data, void *const data,
+                                        const zip_uint64_t length,
+                                        const zip_source_cmd_t command) noexcept {
+    auto &source = *static_cast<StagingZipSource *>(user_data);
+    try {
+        switch (command) {
+        case ZIP_SOURCE_OPEN:
+            source.read_offset = 0U;
+            return 0;
+        case ZIP_SOURCE_READ: {
+            const auto file_size = source.file->size();
+            if (!file_size) {
+                set_source_error(source, ZIP_ER_READ);
+                return -1;
+            }
+            if (source.read_offset >= *file_size || length == 0U) {
+                return 0;
+            }
+            const std::uint64_t available = *file_size - source.read_offset;
+            const std::uint64_t requested = std::min<std::uint64_t>(length, available);
+            if (requested > std::numeric_limits<std::size_t>::max() ||
+                requested > static_cast<std::uint64_t>(std::numeric_limits<zip_int64_t>::max())) {
+                set_source_error(source, ZIP_ER_READ);
+                return -1;
+            }
+            const auto count = static_cast<std::size_t>(requested);
+            auto read = source.file->read_at(
+                source.read_offset, std::span<std::byte>{static_cast<std::byte *>(data), count});
+            if (!read) {
+                set_source_error(source, ZIP_ER_READ);
+                return -1;
+            }
+            source.read_offset += *read;
+            return static_cast<zip_int64_t>(*read);
+        }
+        case ZIP_SOURCE_CLOSE:
+            return 0;
+        case ZIP_SOURCE_STAT: {
+            if (length < sizeof(zip_stat_t)) {
+                set_source_error(source, ZIP_ER_INVAL);
+                return -1;
+            }
+            const auto file_size = source.file->size();
+            if (!file_size) {
+                set_source_error(source, ZIP_ER_READ);
+                return -1;
+            }
+            auto &stat = *static_cast<zip_stat_t *>(data);
+            zip_stat_init(&stat);
+            stat.size = *file_size;
+            stat.valid = ZIP_STAT_SIZE;
+            return static_cast<zip_int64_t>(sizeof(zip_stat_t));
+        }
+        case ZIP_SOURCE_ERROR:
+            return zip_error_to_data(&source.error, data, length);
+        case ZIP_SOURCE_FREE:
+            return 0;
+        case ZIP_SOURCE_SEEK: {
+            const auto file_size = source.file->size();
+            if (!file_size ||
+                *file_size > static_cast<std::uint64_t>(std::numeric_limits<zip_int64_t>::max())) {
+                set_source_error(source, ZIP_ER_SEEK);
+                return -1;
+            }
+            const zip_int64_t offset = zip_source_seek_compute_offset(
+                source.read_offset, *file_size, data, length, &source.error);
+            if (offset < 0) {
+                return -1;
+            }
+            source.read_offset = static_cast<std::uint64_t>(offset);
+            return 0;
+        }
+        case ZIP_SOURCE_TELL:
+            if (source.read_offset >
+                static_cast<std::uint64_t>(std::numeric_limits<zip_int64_t>::max())) {
+                set_source_error(source, ZIP_ER_TELL);
+                return -1;
+            }
+            return static_cast<zip_int64_t>(source.read_offset);
+        case ZIP_SOURCE_BEGIN_WRITE: {
+            const auto truncated = source.file->truncate();
+            if (!truncated) {
+                set_source_error(source, ZIP_ER_WRITE);
+                return -1;
+            }
+            source.write_offset = 0U;
+            source.removed = false;
+            return 0;
+        }
+        case ZIP_SOURCE_COMMIT_WRITE: {
+            const auto flushed = source.file->flush();
+            if (!flushed) {
+                set_source_error(source, ZIP_ER_WRITE);
+                return -1;
+            }
+            return 0;
+        }
+        case ZIP_SOURCE_ROLLBACK_WRITE: {
+            const auto truncated = source.file->truncate();
+            if (!truncated) {
+                set_source_error(source, ZIP_ER_WRITE);
+                return -1;
+            }
+            source.write_offset = 0U;
+            return 0;
+        }
+        case ZIP_SOURCE_WRITE: {
+            if (source.write_offset > source.max_size ||
+                length > source.max_size - source.write_offset ||
+                length > std::numeric_limits<std::size_t>::max() ||
+                length > static_cast<zip_uint64_t>(std::numeric_limits<zip_int64_t>::max())) {
+                set_source_error(source, ZIP_ER_WRITE);
+                return -1;
+            }
+            const auto count = static_cast<std::size_t>(length);
+            auto written = source.file->write_at(
+                source.write_offset,
+                std::span<const std::byte>{static_cast<const std::byte *>(data), count});
+            if (!written) {
+                set_source_error(source, ZIP_ER_WRITE);
+                return -1;
+            }
+            source.write_offset += length;
+            return static_cast<zip_int64_t>(length);
+        }
+        case ZIP_SOURCE_SEEK_WRITE: {
+            const auto file_size = source.file->size();
+            if (!file_size ||
+                *file_size > static_cast<std::uint64_t>(std::numeric_limits<zip_int64_t>::max())) {
+                set_source_error(source, ZIP_ER_SEEK);
+                return -1;
+            }
+            const zip_int64_t offset = zip_source_seek_compute_offset(
+                source.write_offset, *file_size, data, length, &source.error);
+            if (offset < 0) {
+                return -1;
+            }
+            source.write_offset = static_cast<std::uint64_t>(offset);
+            return 0;
+        }
+        case ZIP_SOURCE_TELL_WRITE:
+            if (source.write_offset >
+                static_cast<std::uint64_t>(std::numeric_limits<zip_int64_t>::max())) {
+                set_source_error(source, ZIP_ER_TELL);
+                return -1;
+            }
+            return static_cast<zip_int64_t>(source.write_offset);
+        case ZIP_SOURCE_SUPPORTS:
+            return ZIP_SOURCE_SUPPORTS_WRITABLE |
+                   ZIP_SOURCE_MAKE_COMMAND_BITMASK(ZIP_SOURCE_SUPPORTS_REOPEN);
+        case ZIP_SOURCE_REMOVE: {
+            const auto truncated = source.file->truncate();
+            if (!truncated) {
+                set_source_error(source, ZIP_ER_REMOVE);
+                return -1;
+            }
+            source.removed = true;
+            return 0;
+        }
+        case ZIP_SOURCE_ACCEPT_EMPTY:
+            return 0;
+        case ZIP_SOURCE_SUPPORTS_REOPEN:
+            return 1;
+        default:
+            set_source_error(source, ZIP_ER_OPNOTSUPP);
+            return -1;
+        }
+    } catch (const std::bad_alloc &) {
+        set_source_error(source, ZIP_ER_MEMORY);
+        return -1;
+    } catch (...) {
+        set_source_error(source, ZIP_ER_INTERNAL);
+        return -1;
     }
-    const int result = ::fsync(descriptor);
-    const int saved_errno = errno;
-    static_cast<void>(::close(descriptor));
-    if (result != 0) {
-        return std::unexpected{make_error(ErrorCode::io_error,
-                                          "cannot flush staged project: " +
-                                              std::error_code{saved_errno, std::generic_category()}.message())};
+}
+
+[[nodiscard]] Result<void>
+write_zip_archive_to_staging_file(StagingFile &staging, const std::span<const ArchiveEntry> entries,
+                                  const ArchiveLimits &limits) {
+    try {
+        StagingZipSource source_context{staging, limits.max_compressed_bytes};
+        zip_error_t open_error{};
+        zip_error_init(&open_error);
+        zip_source_t *source =
+            zip_source_function_create(staging_zip_source_callback, &source_context, &open_error);
+        if (source == nullptr) {
+            const std::string message = zip_error_strerror(&open_error);
+            zip_error_fini(&open_error);
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot create ZIP staging source: " + message)};
+        }
+        zip_t *raw = zip_open_from_source(source, ZIP_CREATE | ZIP_TRUNCATE, &open_error);
+        if (raw == nullptr) {
+            zip_source_free(source);
+            const std::string message = zip_error_strerror(&open_error);
+            zip_error_fini(&open_error);
+            return std::unexpected{make_error(
+                ErrorCode::io_error, "cannot open ZIP staging handle (libzip " + message + ")")};
+        }
+        zip_error_fini(&open_error);
+        std::unique_ptr<zip_t, ZipDeleter> archive{raw};
+        for (const auto &entry : entries) {
+            zip_source_t *member =
+                zip_source_buffer(archive.get(), entry.bytes.data(), entry.bytes.size(), 0);
+            if (member == nullptr) {
+                return std::unexpected{
+                    make_error(ErrorCode::io_error, "cannot allocate ZIP member source")};
+            }
+            if (zip_file_add(archive.get(), entry.name.c_str(), member, ZIP_FL_ENC_UTF_8) < 0) {
+                zip_source_free(member);
+                return std::unexpected{
+                    make_error(ErrorCode::io_error, "cannot add ZIP member: " + entry.name)};
+            }
+        }
+        if (zip_close(archive.get()) != 0) {
+            const std::string message = zip_strerror(archive.get());
+            return std::unexpected{
+                make_error(ErrorCode::io_error, "cannot finalize ZIP archive: " + message)};
+        }
+        archive.release();
+        if (source_context.removed) {
+            return std::unexpected{
+                make_error(ErrorCode::invalid_archive, "an empty ZIP archive cannot be saved")};
+        }
+        const auto compressed_size = staging.size();
+        if (!compressed_size) {
+            return std::unexpected{compressed_size.error()};
+        }
+        if (*compressed_size > limits.max_compressed_bytes) {
+            return std::unexpected{make_error(ErrorCode::resource_limit,
+                                              "compressed archive exceeds configured limit")};
+        }
+        return {};
+    } catch (const std::bad_alloc &) {
+        return std::unexpected{
+            make_error(ErrorCode::resource_limit, "not enough memory while writing ZIP archive")};
     }
-#endif
-    return {};
 }
 
 [[nodiscard]] Result<void> atomic_replace(const std::filesystem::path& staged,
@@ -401,10 +860,15 @@ Result<std::vector<ArchiveEntry>> read_zip_archive(const std::filesystem::path& 
     }
 }
 
-Result<void> write_zip_archive_atomically(const std::filesystem::path& path,
-                                           const std::span<const ArchiveEntry> entries,
-                                           const ArchiveLimits& limits)
-{
+namespace {
+
+using StagingPathObserver = void (*)(const std::filesystem::path &, void *);
+
+Result<void> write_zip_archive_atomically_impl(const std::filesystem::path &path,
+                                               const std::span<const ArchiveEntry> entries,
+                                               const ArchiveLimits &limits,
+                                               const StagingPathObserver observer,
+                                               void *const observer_data) {
     if (const auto valid = validate_entries(entries, limits); !valid) {
         return valid;
     }
@@ -412,41 +876,19 @@ Result<void> write_zip_archive_atomically(const std::filesystem::path& path,
     if (!staging) {
         return std::unexpected{staging.error()};
     }
-    int zip_error{};
-    const std::string staging_name = path_utf8(staging->path());
-    zip_t* raw = zip_open(staging_name.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &zip_error);
-    if (raw == nullptr) {
-        return std::unexpected{make_error(ErrorCode::io_error,
-                                          "cannot open ZIP staging file (libzip error " +
-                                              std::to_string(zip_error) + ")")};
+    if (observer != nullptr) {
+        observer(staging->path(), observer_data);
     }
-    std::unique_ptr<zip_t, ZipDeleter> archive{raw};
-    for (const auto& entry : entries) {
-        zip_source_t* source = zip_source_buffer(archive.get(), entry.bytes.data(), entry.bytes.size(), 0);
-        if (source == nullptr) {
-            return std::unexpected{make_error(ErrorCode::io_error, "cannot allocate ZIP member source")};
-        }
-        if (zip_file_add(archive.get(), entry.name.c_str(), source, ZIP_FL_ENC_UTF_8) < 0) {
-            zip_source_free(source);
-            return std::unexpected{make_error(ErrorCode::io_error,
-                                              "cannot add ZIP member: " + entry.name)};
-        }
+    if (const auto written = write_zip_archive_to_staging_file(*staging, entries, limits);
+        !written) {
+        return written;
     }
-    if (zip_close(archive.get()) != 0) {
-        return std::unexpected{make_error(ErrorCode::io_error, "cannot finalize ZIP archive")};
+    const auto still_owned = staging->still_names_open_file();
+    if (!still_owned || !*still_owned) {
+        return std::unexpected{
+            make_error(ErrorCode::io_error, "project staging path was replaced while writing")};
     }
-    archive.release();
-    std::error_code error;
-    const auto compressed_size = std::filesystem::file_size(staging->path(), error);
-    if (error) {
-        return std::unexpected{make_error(ErrorCode::io_error,
-                                          "cannot inspect staged archive size: " + error.message())};
-    }
-    if (compressed_size > limits.max_compressed_bytes) {
-        return std::unexpected{make_error(ErrorCode::resource_limit,
-                                          "compressed archive exceeds configured limit")};
-    }
-    if (const auto flushed = flush_file(staging->path()); !flushed) {
+    if (const auto flushed = staging->flush(); !flushed) {
         return flushed;
     }
     if (const auto replaced = atomic_replace(staging->path(), path); !replaced) {
@@ -456,42 +898,35 @@ Result<void> write_zip_archive_atomically(const std::filesystem::path& path,
     return {};
 }
 
-Result<void> write_bytes_atomically(const std::filesystem::path& path,
-                                    const std::span<const std::byte> bytes,
-                                    const std::size_t max_bytes)
-{
+Result<void> write_bytes_atomically_impl(const std::filesystem::path &path,
+                                         const std::span<const std::byte> bytes,
+                                         const std::size_t max_bytes,
+                                         const StagingPathObserver observer,
+                                         void *const observer_data) {
     if (bytes.size() > max_bytes) {
-        return std::unexpected{make_error(ErrorCode::resource_limit,
-                                          "file bytes exceed configured limit")};
+        return std::unexpected{
+            make_error(ErrorCode::resource_limit, "file bytes exceed configured limit")};
     }
     auto staging = reserve_temporary_path(path);
     if (!staging) {
         return std::unexpected{staging.error()};
     }
-    std::ofstream output{staging->path(), std::ios::binary | std::ios::trunc};
-    if (!output) {
-        return std::unexpected{make_error(ErrorCode::io_error, "cannot open file staging path")};
+    if (observer != nullptr) {
+        observer(staging->path(), observer_data);
     }
-    std::size_t offset = 0U;
-    while (offset < bytes.size()) {
-        const std::size_t chunk_size = std::min(kReadChunkBytes, bytes.size() - offset);
-        output.write(reinterpret_cast<const char*>(bytes.data() + offset),
-                     static_cast<std::streamsize>(chunk_size));
-        if (!output) {
-            return std::unexpected{make_error(ErrorCode::io_error, "cannot write file staging path")};
-        }
-        offset += chunk_size;
+    if (const auto truncated = staging->truncate(); !truncated) {
+        return truncated;
     }
-    output.flush();
-    if (!output) {
-        return std::unexpected{make_error(ErrorCode::io_error, "cannot flush file staging stream")};
+    if (const auto written = staging->write_at(0U, bytes); !written) {
+        return written;
     }
-    output.close();
-    if (output.fail()) {
-        return std::unexpected{make_error(ErrorCode::io_error, "cannot close file staging stream")};
-    }
-    if (const auto flushed = flush_file(staging->path()); !flushed) {
+    if (const auto flushed = staging->flush(); !flushed) {
         return flushed;
+    }
+    const auto still_owned = staging->still_names_open_file();
+    if (!still_owned || !*still_owned) {
+        return std::unexpected{
+            make_error(ErrorCode::io_error, "file staging path was replaced while writing")};
     }
     if (const auto replaced = atomic_replace(staging->path(), path); !replaced) {
         return replaced;
@@ -500,9 +935,38 @@ Result<void> write_bytes_atomically(const std::filesystem::path& path,
     return {};
 }
 
-Result<std::vector<std::byte>> read_regular_file_bounded(
-    const std::filesystem::path& path, const std::size_t max_bytes)
-{
+} // namespace
+
+Result<void> write_zip_archive_atomically(const std::filesystem::path &path,
+                                          const std::span<const ArchiveEntry> entries,
+                                          const ArchiveLimits &limits) {
+    return write_zip_archive_atomically_impl(path, entries, limits, nullptr, nullptr);
+}
+
+Result<void> write_bytes_atomically(const std::filesystem::path &path,
+                                    const std::span<const std::byte> bytes,
+                                    const std::size_t max_bytes) {
+    return write_bytes_atomically_impl(path, bytes, max_bytes, nullptr, nullptr);
+}
+
+#ifdef HW_ENABLE_IO_TEST_HOOKS
+Result<void> detail::write_zip_archive_atomically_with_test_hook(
+    const std::filesystem::path &path, const std::span<const ArchiveEntry> entries,
+    const ArchiveLimits &limits, const detail::StagingPathObserver observer,
+    void *const observer_data) {
+    return write_zip_archive_atomically_impl(path, entries, limits, observer, observer_data);
+}
+
+Result<void> detail::write_bytes_atomically_with_test_hook(
+    const std::filesystem::path &path, const std::span<const std::byte> bytes,
+    const std::size_t max_bytes, const detail::StagingPathObserver observer,
+    void *const observer_data) {
+    return write_bytes_atomically_impl(path, bytes, max_bytes, observer, observer_data);
+}
+#endif
+
+Result<std::vector<std::byte>> read_regular_file_bounded(const std::filesystem::path &path,
+                                                         const std::size_t max_bytes) {
     try {
         std::vector<std::byte> bytes;
 #ifdef _WIN32
@@ -603,7 +1067,7 @@ Result<std::vector<std::byte>> read_regular_file_bounded(
         }
 #endif
         return bytes;
-    } catch (const std::bad_alloc&) {
+    } catch (const std::bad_alloc &) {
         return std::unexpected{make_error(ErrorCode::resource_limit,
             "not enough memory to read bounded file")};
     }

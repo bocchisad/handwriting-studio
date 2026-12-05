@@ -1,12 +1,21 @@
 #include "hw/io/archive.hpp"
 #include "hw/io/profile_loader.hpp"
+#include "io/archive_test_hooks.hpp"
 
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cstdint>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <memory>
+#include <span>
 #include <string>
+#include <string_view>
+#include <system_error>
 #include <type_traits>
 #include <vector>
 
@@ -42,6 +51,50 @@ using hw::io::ArchiveEntry;
 [[nodiscard]] std::filesystem::path sample_profile_path()
 {
     return std::filesystem::path{HW_SOURCE_DIR} / "examples/profile";
+}
+
+class TemporaryDirectory final {
+  public:
+    TemporaryDirectory() {
+        static std::atomic<unsigned long long> serial{};
+        const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+        path_ =
+            std::filesystem::temp_directory_path() / ("hw-archive-race-" + std::to_string(stamp) +
+                                                      "-" + std::to_string(serial.fetch_add(1U)));
+        std::filesystem::create_directories(path_);
+    }
+
+    ~TemporaryDirectory() {
+        std::error_code ignored;
+        std::filesystem::remove_all(path_, ignored);
+    }
+
+    [[nodiscard]] const std::filesystem::path &path() const noexcept {
+        return path_;
+    }
+
+  private:
+    std::filesystem::path path_;
+};
+
+struct SymlinkSwap final {
+    std::filesystem::path victim;
+    std::filesystem::path displaced_staging_file;
+    std::error_code error;
+};
+
+void swap_staging_path_for_symlink(const std::filesystem::path &staging_path,
+                                   void *const user_data) {
+    auto &swap = *static_cast<SymlinkSwap *>(user_data);
+    std::filesystem::rename(staging_path, swap.displaced_staging_file, swap.error);
+    if (!swap.error) {
+        std::filesystem::create_symlink(swap.victim, staging_path, swap.error);
+    }
+}
+
+[[nodiscard]] std::string file_contents(const std::filesystem::path &path) {
+    std::ifstream input{path, std::ios::binary};
+    return {std::istreambuf_iterator<char>{input}, std::istreambuf_iterator<char>{}};
 }
 
 TEST(ProjectProfileArchiveTests, CanonicalProfileArchiveRoundTripsMetadataAndGeometry)
@@ -179,6 +232,63 @@ TEST(ProjectProfileArchiveTests, FailedBoundedArchiveWriteLeavesExistingFileUnch
     ASSERT_TRUE(after) << after.error().message;
     ASSERT_EQ(after->size(), 1U);
     EXPECT_EQ((*after)[0].bytes, (*before)[0].bytes);
+}
+
+TEST(ProjectProfileArchiveTests, AtomicByteWriterDoesNotFollowReplacedStagingSymlink) {
+    TemporaryDirectory temporary;
+    const auto destination = temporary.path() / "output.bin";
+    const auto victim = temporary.path() / "victim.bin";
+    const auto displaced = temporary.path() / "displaced.bin";
+    constexpr std::string_view victim_contents = "leave this file alone";
+    constexpr std::string_view output_contents = "safe staged output";
+    {
+        std::ofstream output{victim, std::ios::binary};
+        output << victim_contents;
+    }
+    SymlinkSwap swap{victim, displaced, {}};
+    const auto *first = reinterpret_cast<const std::byte *>(output_contents.data());
+    const std::span<const std::byte> bytes{first, output_contents.size()};
+
+    const auto saved = hw::io::detail::write_bytes_atomically_with_test_hook(
+        destination, bytes, bytes.size(), swap_staging_path_for_symlink, &swap);
+
+    if (swap.error) {
+        GTEST_SKIP() << "filesystem cannot replace a staging file with a symlink: "
+                     << swap.error.message();
+    }
+    EXPECT_FALSE(saved);
+    EXPECT_FALSE(std::filesystem::exists(destination));
+    EXPECT_EQ(file_contents(victim), victim_contents);
+    EXPECT_EQ(file_contents(displaced), output_contents);
+}
+
+TEST(ProjectProfileArchiveTests, ZipWriterDoesNotFollowReplacedStagingSymlink) {
+    TemporaryDirectory temporary;
+    const auto destination = temporary.path() / "output.hwprofile";
+    const auto victim = temporary.path() / "victim.bin";
+    const auto displaced = temporary.path() / "displaced.hwprofile";
+    constexpr std::string_view victim_contents = "leave this file alone";
+    {
+        std::ofstream output{victim, std::ios::binary};
+        output << victim_contents;
+    }
+    SymlinkSwap swap{victim, displaced, {}};
+    const std::vector<ArchiveEntry> entries{{"manifest.json", {std::byte{'{'}, std::byte{'}'}}}};
+
+    const auto saved = hw::io::detail::write_zip_archive_atomically_with_test_hook(
+        destination, entries, {}, swap_staging_path_for_symlink, &swap);
+
+    if (swap.error) {
+        GTEST_SKIP() << "filesystem cannot replace a staging file with a symlink: "
+                     << swap.error.message();
+    }
+    EXPECT_FALSE(saved);
+    EXPECT_FALSE(std::filesystem::exists(destination));
+    EXPECT_EQ(file_contents(victim), victim_contents);
+    const auto written_archive = hw::io::read_zip_archive(displaced);
+    ASSERT_TRUE(written_archive) << written_archive.error().message;
+    ASSERT_EQ(written_archive->size(), 1U);
+    EXPECT_EQ((*written_archive)[0].name, "manifest.json");
 }
 
 } // namespace

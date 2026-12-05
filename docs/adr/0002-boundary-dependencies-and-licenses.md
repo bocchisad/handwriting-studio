@@ -27,9 +27,13 @@ These selections are versioned by the vcpkg baseline but are not fetched, built,
 
 `libzip` will be used through in-memory/streaming entry access with cumulative compressed/expanded/entry limits from `docs/FORMATS.md`. The application must reject traversal, absolute/drive/UNC names, symlinks, duplicate names including case-fold collisions, and archive bombs. No archive entry is written to an arbitrary path. Optional compression/encryption features are not enabled without a later requirement and review.
 
-## Licensing decision
+## License recommendation (owner decision pending)
 
-The open-source license field in a vcpkg port is not a complete distribution review. Preserve upstream license and copyright notices, produce third-party notices/SBOM before release, and confirm transitive dependencies when packages enter the manifest. Qt is dual-licensed; the Qt 6.12 licensing page describes commercial and open-source options, with LGPLv3/GPLv3 availability varying by component. The application owner must choose the product license and determine whether LGPLv3 compliance or a Qt commercial license is appropriate before distribution. This ADR does not assign an application license.
+For a community desktop application whose source is intended to remain open, the suggested application license is **GPL-3.0-or-later**. It permits redistribution and paid distribution, while requiring source and the same license for distributed modified versions. If permissive reuse or closed-source forks are a priority, MIT is an alternative for this project's code, but it does not change Qt's separate terms.
+
+Qt documents LGPLv3 and GPLv3 as open-source licensing routes for Qt applications, with licenses varying by module. Before packaging, verify the exact Qt modules and third-party components shipped, choose an allowed Qt route, and include required notices and source or relinking materials. This is a project recommendation only: no application license is assigned until the owner accepts it, and no `LICENSE` file is added by this ADR.
+
+The open-source license field in a vcpkg port is not a complete distribution review. Preserve upstream license and copyright notices, produce third-party notices/SBOM before release, and confirm transitive dependencies when packages enter the manifest.
 
 ## Alternatives considered
 
@@ -46,3 +50,4 @@ The open-source license field in a vcpkg port is not a complete distribution rev
 - libzip license/use: https://github.com/nih-at/libzip
 - nlohmann/json license: https://github.com/nlohmann/json
 - Qt licensing: https://doc.qt.io/qt-6/licensing.html
+- GNU GPL version 3: https://www.gnu.org/licenses/gpl-3.0.en.html

@@ -220,6 +220,8 @@ if(HW_BUILD_TESTS)
     include(CTest)
     find_package(GTest CONFIG REQUIRED)
 
+    target_compile_definitions(hw_io PRIVATE HW_ENABLE_IO_TEST_HOOKS=1)
+
     add_executable(hw_domain_tests tests/unit/result_tests.cpp)
     target_link_libraries(hw_domain_tests PRIVATE hw::domain GTest::gtest_main hw_project_options)
     include(GoogleTest)
@@ -247,6 +249,7 @@ if(HW_BUILD_TESTS)
     add_executable(hw_project_profile_archive_tests tests/integration/project_profile_archive_tests.cpp)
     target_link_libraries(hw_project_profile_archive_tests PRIVATE hw::io libzip::zip
         GTest::gtest_main hw_project_options)
+    target_include_directories(hw_project_profile_archive_tests PRIVATE src)
     target_compile_definitions(hw_project_profile_archive_tests PRIVATE
         HW_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
     )
