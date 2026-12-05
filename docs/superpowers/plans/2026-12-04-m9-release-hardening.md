@@ -104,7 +104,7 @@
 
 - [x] Update workflow setup so `pkg-config` checks/install occur only on Ubuntu/macOS and the Windows runner uses the Visual Studio C++ compiler with Ninja.
 - [x] Add core Debug/Release tests for Windows, retain sanitizer and scan tests on Ubuntu, and retain Debug/Release core tests on macOS.
-- [x] Run `actionlint`, YAML parsing, and all locally available CI-equivalent presets; mark Windows and current hosted results unverified because no push is authorized.
+- [x] Run `actionlint`, YAML parsing, and all locally available CI-equivalent presets. The original plan left hosted checks pending; after the user explicitly authorized pushing, hosted run [47515052069](https://github.com/bocchisad/handwriting-studio/actions/runs/47515052069) passed the Ubuntu/macOS/Windows matrix.
 - [x] Add bilingual user steps for profile selection/search, document generation, page settings, save/reopen, recovery and `.bak`, scan template import/review, export, keyboard/accessibility notes, and limitations of synthetic artwork.
 - [x] Add an M9 release checklist covering build, tests, fuzzing, backup restore, dependency inventory, app launch, untested platforms, and licensing approval.
 - [x] Update `README.md`, `docs/BUILD.md`, `docs/QA.md`, `ARCHITECTURE.md`, `PLANS.md`, and `STATUS.md` with exact evidence and remaining risks.
@@ -115,7 +115,7 @@
 - [x] Run all applicable M9 property, fuzz, backup, metadata, benchmark-report, packaging, and clean-environment checks; preserve logs and artifacts under ignored `out/`. Properties, fuzzing, backup, metadata, benchmark, package, startup, clean shutdown, and post-shutdown data inspection passed.
 - [x] Run final whitespace, CMake preset, JSON/YAML, actionlint, source/network, and core link audits.
 - [x] Complete the independent whole-M9 Security Review. It found no Critical or Important findings, so no code changes or rerun were required. One Medium (P2) staging-path race remains documented as a follow-up.
-- [x] Close M9 only if its ROADMAP gate is evidenced, no Critical known security/data-loss defect remains, the local package runs, and platform/license limitations are explicit. The local gate is complete; Windows/hosted CI and distribution licensing remain unverified or unapproved, and the Medium (P2) finding remains open.
+- [x] Close M9 only if its ROADMAP gate is evidenced, no Critical known security/data-loss defect remains, the local package runs, and platform/license limitations are explicit. The local gate and configured hosted CI matrix are complete; distribution licensing remains unapproved, and the Medium (P2) finding remains open.
 
 ## Validation Commands
 
@@ -135,7 +135,7 @@ python3 tools/generate_release_metadata.py --installed-root out/build/macos-pack
 actionlint .github/workflows/ci.yml
 ```
 
-The final plan executor must record exact commands/results in a per-plan ledger. No commit/push is part of this goal.
+The final plan executor must record exact commands/results in a per-plan ledger. No commit/push was part of the original plan; the user later authorized pushing the branch to GitHub.
 
 ## Failure and Rollback
 
@@ -160,9 +160,9 @@ The final plan executor must record exact commands/results in a per-plan ledger.
 | Complete — Task 3 | Seven Python standard-library tests pass. Generated SPDX 2.3 contains 12 records (10 vcpkg, app and Qt); local vcpkg `license-report` reports `Apache-2.0`, `BSD-3-Clause`, `MIT`, and `Zlib`, matching the emitted vcpkg set. Ten upstream copyright files were copied. Two runs with `SOURCE_DATE_EPOCH=1796385600` produced byte-identical SPDX and notices. A full external SPDX schema validator is unavailable; required-field and relationship validation is tested. `docs/THIRD_PARTY_NOTICES.md` is regenerated from the actual `arm64-osx-macos14` package triplet. |
 | Complete — Task 4 | `python3 tests/tools/test_run_release_bench.py` passed 5/5. Release engine and GUI Release builds succeeded. `tools/run_release_bench.py` completed five independent engine processes and five independent GUI CLI PDF exports; every PDF had 100 A4 MediaBoxes and progress 1/100 through 100/100. M9 engine inner median across process medians: 0.923313 ms (M2 matched baseline 0.938729 ms). PDF export median: 0.279268 s, nearest-rank p95: 0.280273 s, range 0.258244–0.280273 s. Maximum peak RSS across ten runs: 47,874,048 bytes via `/usr/bin/time -l`. Exact runs and environment are in `docs/benchmarks/M9-release-profile.md`; reproducible command and target status are in `docs/BUILD.md` and `docs/QA.md`. |
 | Complete — Task 5 | Release app and DMG built and inspected on local arm64 macOS; LaunchServices started an isolated copy with a fresh temporary `HOME`, profile checks passed, `NSRunningApplication.terminate()` accepted a quit request and reported termination, and the isolated home was empty after exit. CUA did not expose an accessibility window. |
-| Complete — Task 6 | Ubuntu/macOS/Windows workflow and bilingual guide/checklist are present. `actionlint`, YAML parsing, and local nine-preset matrix passed. Windows and hosted CI results are unverified because the branch is unpushed. |
-| Complete — Task 7 | All nine M8 presets passed (164 core, 230 GUI, 195 scan core, 271 scan GUI for this revision); final fuzz/property, metadata, benchmark-report, package, link, source/network, whitespace, YAML/JSON, and actionlint checks passed. A one-time GoogleTest discovery timeout on initial `scan-gui-release` build resolved on rerun. Independent Security Review found no Critical or Important issue; one Medium (P2) staging-path race is recorded as a follow-up. |
+| Complete — Task 6 | Ubuntu/macOS/Windows workflow and bilingual guide/checklist are present. `actionlint`, YAML parsing, and local nine-preset matrix passed. After the user authorized pushing, hosted run 47515052069 passed all configured jobs: Windows/macOS Debug/Release, Ubuntu Debug/Release/ASan-UBSan, and Ubuntu scan-dev. |
+| Complete — Task 7 | All nine M8 presets passed (164 core, 230 GUI, 195 scan core, 271 scan GUI for this revision); final fuzz/property, metadata, benchmark-report, package, link, source/network, whitespace, YAML/JSON, and actionlint checks passed. A one-time GoogleTest discovery timeout on initial `scan-gui-release` build resolved on rerun. Independent Security Review found no Critical or Important issue; one Medium (P2) staging-path race is recorded as a follow-up. Hosted matrix 47515052069 passed. |
 
 ## Final Acceptance
 
-Complete for local macOS arm64 validation. The Medium (P2) staging-path race remains an open follow-up; Windows/hosted results and distribution licensing remain explicitly unverified/unapproved.
+Complete for local macOS arm64 and configured hosted Ubuntu/macOS/Windows validation. The Medium (P2) staging-path race remains an open follow-up; distribution licensing and signing/notarization approval remain pending.
