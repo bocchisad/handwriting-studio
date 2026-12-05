@@ -411,6 +411,7 @@ struct StagingZipSource final {
     std::uint64_t write_offset{};
     zip_error_t error{};
     bool removed{};
+    bool compressed_size_limit_exceeded{};
 };
 
 void set_source_error(StagingZipSource &source, const int error_code) noexcept {
@@ -525,8 +526,12 @@ zip_int64_t staging_zip_source_callback(void *const user_data, void *const data,
         }
         case ZIP_SOURCE_WRITE: {
             if (source.write_offset > source.max_size ||
-                length > source.max_size - source.write_offset ||
-                length > std::numeric_limits<std::size_t>::max() ||
+                length > source.max_size - source.write_offset) {
+                source.compressed_size_limit_exceeded = true;
+                set_source_error(source, ZIP_ER_WRITE);
+                return -1;
+            }
+            if (length > std::numeric_limits<std::size_t>::max() ||
                 length > static_cast<zip_uint64_t>(std::numeric_limits<zip_int64_t>::max())) {
                 set_source_error(source, ZIP_ER_WRITE);
                 return -1;
@@ -633,6 +638,11 @@ write_zip_archive_to_staging_file(StagingFile &staging, const std::span<const Ar
         }
         if (zip_close(archive.get()) != 0) {
             const std::string message = zip_strerror(archive.get());
+            if (source_context.compressed_size_limit_exceeded) {
+                return std::unexpected{make_error(
+                    ErrorCode::resource_limit,
+                    "compressed archive exceeds configured limit")};
+            }
             return std::unexpected{
                 make_error(ErrorCode::io_error, "cannot finalize ZIP archive: " + message)};
         }
