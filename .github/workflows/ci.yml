@@ -39,7 +39,12 @@ jobs:
 
       - name: Install build tools on macOS
         if: runner.os == 'macOS'
-        run: brew install cmake ninja pkgconf
+        run: |
+          brew install cmake ninja pkgconf llvm
+          LLVM_BIN="$(brew --prefix llvm)/bin"
+          echo "CC=$LLVM_BIN/clang" >> "$GITHUB_ENV"
+          echo "CXX=$LLVM_BIN/clang++" >> "$GITHUB_ENV"
+          echo "$LLVM_BIN" >> "$GITHUB_PATH"
 
       - name: Bootstrap pinned vcpkg on Unix
         if: runner.os != 'Windows'
@@ -79,6 +84,12 @@ jobs:
           cmake --version
           ninja --version
           pkg-config --version
+
+      - name: Verify macOS C++23 compiler
+        if: runner.os == 'macOS'
+        run: |
+          "$CC" --version
+          "$CXX" --version
 
       - name: Verify Windows build tools
         if: runner.os == 'Windows'

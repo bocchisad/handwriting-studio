@@ -69,6 +69,12 @@ void write_text(const std::filesystem::path& path, const std::string_view conten
     return std::filesystem::path{HW_SOURCE_DIR} / "examples/profile";
 }
 
+[[nodiscard]] std::string path_utf8(const std::filesystem::path& path)
+{
+    const auto encoded = path.u8string();
+    return {reinterpret_cast<const char*>(encoded.data()), encoded.size()};
+}
+
 void copy_sample_to(const std::filesystem::path& destination)
 {
     std::filesystem::copy(sample_directory(), destination,
@@ -116,7 +122,8 @@ void write_v2_profile(const std::filesystem::path& root)
     const std::vector<std::string>& symlinks = {})
 {
     int error_code{};
-    zip_t* archive = zip_open(path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error_code);
+    const std::string encoded_path = path_utf8(path);
+    zip_t* archive = zip_open(encoded_path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error_code);
     if (archive == nullptr) {
         return {};
     }

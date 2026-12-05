@@ -36,6 +36,12 @@ using hw::application::ProjectSnapshot;
 using hw::domain::ErrorCode;
 using hw::io::ArchiveEntry;
 
+[[nodiscard]] std::string path_utf8(const std::filesystem::path& path)
+{
+    const auto encoded = path.u8string();
+    return {reinterpret_cast<const char*>(encoded.data()), encoded.size()};
+}
+
 class TemporaryDirectory {
 public:
     TemporaryDirectory()
@@ -148,7 +154,8 @@ private:
                                  const std::vector<ArchiveEntry>& entries)
 {
     int error{};
-    zip_t* archive = zip_open(path.string().c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
+    const std::string encoded_path = path_utf8(path);
+    zip_t* archive = zip_open(encoded_path.c_str(), ZIP_CREATE | ZIP_TRUNCATE, &error);
     if (archive == nullptr) {
         return false;
     }
