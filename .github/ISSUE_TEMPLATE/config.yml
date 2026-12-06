@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Build and user documentation
+    url: https://github.com/bocchisad/handwriting-studio/tree/main/docs
+    about: Check the build guide, formats, engine notes, and user guide.
+  - name: Private security report
+    url: https://github.com/bocchisad/handwriting-studio/blob/main/SECURITY.md
+    about: Report a suspected vulnerability privately when GitHub enables this feature.

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 112 112" role="img" aria-labelledby="title">
+  <title id="title">Handwriting Studio mark</title>
+  <path d="M18 84C28 72 35 58 43 39 47 30 55 16 63 14 72 12 79 18 76 27 73 39 58 46 44 43 34 41 31 35 37 31 46 25 59 29 64 38 69 48 64 60 67 70 70 81 82 82 95 62" fill="none" stroke="#6366F1" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/>
+  <path d="M17 98H96" fill="none" stroke="#6366F1" stroke-linecap="round" stroke-width="2"/>
+  <circle cx="18" cy="84" r="4.5" fill="#F8FAFC" stroke="#6366F1" stroke-width="2"/>
+  <circle cx="63" cy="14" r="4.5" fill="#F8FAFC" stroke="#6366F1" stroke-width="2"/>
+  <circle cx="67" cy="70" r="4.5" fill="#F8FAFC" stroke="#6366F1" stroke-width="2"/>
+  <circle cx="95" cy="62" r="4.5" fill="#F8FAFC" stroke="#6366F1" stroke-width="2"/>
+</svg>

@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="640" viewBox="0 0 1280 640" role="img" aria-labelledby="title description">
+  <title id="title">Handwriting Studio</title>
+  <desc id="description">Personal vector writing. Native performance. Vector precision.</desc>
+  <rect width="1280" height="640" rx="28" fill="#18181B"/>
+  <rect x="16" y="16" width="1248" height="608" rx="24" fill="none" stroke="#303036" stroke-width="2"/>
+  <g transform="translate(584 50) scale(1.02)">
+    <path d="M18 84C28 72 35 58 43 39 47 30 55 16 63 14 72 12 79 18 76 27 73 39 58 46 44 43 34 41 31 35 37 31 46 25 59 29 64 38 69 48 64 60 67 70 70 81 82 82 95 62" fill="none" stroke="#818CF8" stroke-linecap="round" stroke-linejoin="round" stroke-width="8"/>
+    <path d="M17 98H96" fill="none" stroke="#818CF8" stroke-linecap="round" stroke-width="2"/>
+    <circle cx="18" cy="84" r="4.5" fill="#F8FAFC" stroke="#818CF8" stroke-width="2"/>
+    <circle cx="63" cy="14" r="4.5" fill="#F8FAFC" stroke="#818CF8" stroke-width="2"/>
+    <circle cx="67" cy="70" r="4.5" fill="#F8FAFC" stroke="#818CF8" stroke-width="2"/>
+    <circle cx="95" cy="62" r="4.5" fill="#F8FAFC" stroke="#818CF8" stroke-width="2"/>
+  </g>
+  <text x="640" y="260" text-anchor="middle" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="62" font-weight="650" letter-spacing="-1.6">Handwriting Studio</text>
+  <text x="640" y="314" text-anchor="middle" fill="#A1A1AA" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="25" font-weight="400">Personal writing. Native performance. Vector precision.</text>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="17" font-weight="600" text-anchor="middle">
+    <g transform="translate(158 366)">
+      <rect width="144" height="42" rx="10" fill="#27272A"/><text x="72" y="27" fill="#C7D2FE">C++23</text>
+    </g>
+    <g transform="translate(318 366)">
+      <rect width="126" height="42" rx="10" fill="#27272A"/><text x="63" y="27" fill="#86EFAC">Qt 6</text>
+    </g>
+    <g transform="translate(460 366)">
+      <rect width="145" height="42" rx="10" fill="#27272A"/><text x="72" y="27" fill="#93C5FD">CMake</text>
+    </g>
+    <g transform="translate(621 366)">
+      <rect width="146" height="42" rx="10" fill="#27272A"/><text x="73" y="27" fill="#FCD34D">SVG</text>
+    </g>
+    <g transform="translate(783 366)">
+      <rect width="152" height="42" rx="10" fill="#27272A"/><text x="76" y="27" fill="#A5F3FC">Offline</text>
+    </g>
+    <g transform="translate(951 366)">
+      <rect width="170" height="42" rx="10" fill="#27272A"/><text x="85" y="27" fill="#FCA5A5">GPL-3.0</text>
+    </g>
+  </g>
+  <path d="M126 452H1154" stroke="#303036" stroke-width="1"/>
+  <text x="640" y="500" text-anchor="middle" fill="#D4D4D8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="21" font-weight="400">SVG glyph profiles · Procedural typography · Editable documents</text>
+  <text x="640" y="550" text-anchor="middle" fill="#818CF8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="17" font-weight="500">C++23  ·  Qt 6 Widgets  ·  Local by design</text>
+</svg>

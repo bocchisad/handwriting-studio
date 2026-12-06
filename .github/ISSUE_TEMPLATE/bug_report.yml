@@ -1,0 +1,46 @@
+name: Bug report
+description: Report a reproducible problem in Handwriting Studio
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: Please remove private handwriting samples and personal document contents before attaching files or logs.
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      description: Include the commit hash or release version, if known.
+      placeholder: e.g. abc1234
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and build
+      placeholder: e.g. macOS 15, gui-dev preset
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Give the smallest sequence that shows the problem.
+      placeholder: Describe the steps and observed result.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant diagnostics
+      description: Redact personal paths and private document contents.
+      render: text
+    validations:
+      required: false
