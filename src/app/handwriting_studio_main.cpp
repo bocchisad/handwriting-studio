@@ -18,11 +18,11 @@ int main(int argc, char** argv)
     std::vector<hw::ui::ProfileChoice> profiles;
     const std::filesystem::path app_directory{
         QCoreApplication::applicationDirPath().toStdString()};
-    const auto profile_directory = hw::ui::bundled_profile_directory(app_directory);
-    for (const auto& [name, relative_path] : std::vector<std::pair<QString, std::filesystem::path>>{
-             {QStringLiteral("Alphabet and punctuation sample"), "profiles/synthetic-generation-profile"},
-             {QStringLiteral("Basic profile sample"), "profiles/profile"}}) {
-        const auto profile_path = profile_directory / relative_path;
+    const auto sample_profile_paths = hw::ui::bundled_sample_profile_paths(app_directory);
+    for (const auto& [name, profile_path] : std::vector<std::pair<QString, std::filesystem::path>>{
+             {QStringLiteral("Alphabet and punctuation sample"),
+              sample_profile_paths.alphabet_and_punctuation},
+             {QStringLiteral("Basic profile sample"), sample_profile_paths.basic}}) {
         const auto loaded = hw::io::load_profile(profile_path);
         if (loaded) {
             profiles.push_back(hw::ui::ProfileChoice{name, *loaded,

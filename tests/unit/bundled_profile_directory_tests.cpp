@@ -41,6 +41,20 @@ TEST(BundledProfileDirectoryTests, PrefersAdjacentProfilesForDevelopmentBuilds)
     EXPECT_EQ(hw::ui::bundled_profile_directory(application_directory), adjacent);
 }
 
+TEST(BundledProfileDirectoryTests, ResolvesSampleProfilesInsideTheProfilesDirectory)
+{
+    TemporaryDirectory temporary;
+    const auto application_directory = temporary.path() / "build";
+    const auto profiles_directory = application_directory / "profiles";
+    std::filesystem::create_directories(profiles_directory);
+
+    const auto profiles = hw::ui::bundled_sample_profile_paths(application_directory);
+
+    EXPECT_EQ(profiles.alphabet_and_punctuation,
+              profiles_directory / "synthetic-generation-profile");
+    EXPECT_EQ(profiles.basic, profiles_directory / "profile");
+}
+
 TEST(BundledProfileDirectoryTests, ResolvesResourcesForMacOSApplicationBundles)
 {
     TemporaryDirectory temporary;
@@ -50,6 +64,11 @@ TEST(BundledProfileDirectoryTests, ResolvesResourcesForMacOSApplicationBundles)
     std::filesystem::create_directories(packaged);
 
     EXPECT_EQ(hw::ui::bundled_profile_directory(application_directory), packaged);
+
+    const auto profiles = hw::ui::bundled_sample_profile_paths(application_directory);
+    EXPECT_EQ(profiles.alphabet_and_punctuation,
+              packaged / "synthetic-generation-profile");
+    EXPECT_EQ(profiles.basic, packaged / "profile");
 }
 
 } // namespace

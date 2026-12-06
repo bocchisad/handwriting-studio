@@ -14,4 +14,14 @@ std::filesystem::path bundled_profile_directory(
     return application_directory.parent_path() / "Resources" / "profiles";
 }
 
+BundledSampleProfilePaths bundled_sample_profile_paths(
+    const std::filesystem::path& application_directory)
+{
+    const auto profile_directory = bundled_profile_directory(application_directory);
+    return {
+        profile_directory / "synthetic-generation-profile",
+        profile_directory / "profile",
+    };
+}
+
 } // namespace hw::ui
